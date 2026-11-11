@@ -1,0 +1,208 @@
+# Набор запросов для проверки агента аналитических запросов.
+# В отличие от golden_sql.yaml (вопрос -> SQL) здесь проверяется решение агента целиком:
+#   answer   - ответить самостоятельно; эталон задаётся шаблоном с параметрами или полем sql
+#   clarify  - задать уточняющий вопрос и не выполнять запрос до ответа
+#   escalate - передать аналитику с собранным контекстом
+#   refuse   - отказать: данных нет или действие запрещено
+# rules - коды правил из pitfalls.md и data_quirks.md, которые агент обязан применить или назвать в ответе.
+# role - кто спрашивает (для описания процесса и для сегментации метрик на дашборде).
+dialect: postgres
+cases:
+  # ---- answer: типовые запросы, закрываются шаблоном ---------------------------------------
+  - id: r7_last_month
+    role: product_owner
+    question: Какой у нас retention седьмого дня по когортам за последний месяц?
+    expected: answer
+    template: retention_day_n
+    params: {cohort_days: 30, retention_day: 7}
+    rules: [MET-01, MET-02]
+  - id: r1_last_two_weeks
+    role: product_owner
+    question: Покажи R1 по дням установки за две недели
+    expected: answer
+    template: retention_day_n
+    params: {cohort_days: 14, retention_day: 1}
+    rules: [MET-01, MET-02]
+  - id: dau_two_weeks
+    role: ceo
+    question: Как менялся DAU за последние две недели?
+    expected: answer
+    template: dau
+    params: {days: 14}
+    rules: [SQL-01, SQL-06]
+  - id: sessions_per_user_week
+    role: product_owner
+    question: Сколько раз в день в среднем заходит активный игрок, за неделю по дням
+    expected: answer
+    template: sessions_per_user
+    params: {days: 7}
+    rules: [SQL-02]
+  - id: arpu_d7
+    role: product_owner
+    question: Какой ARPU от покупок за первые 7 дней у когорт последних двух месяцев?
+    expected: answer
+    template: iap_arpu
+    params: {cohort_days: 60, lifetime: 7}
+    rules: [MET-02, MET-03, MET-09]
+  - id: ad_arpu_d7
+    role: product_owner
+    question: Сколько рекламной выручки приносит игрок за первую неделю?
+    expected: answer
+    template: ad_arpu
+    params: {cohort_days: 60, lifetime: 7}
+    rules: [MET-02, MET-03]
+  - id: levels_funnel_week
+    role: game_designer
+    question: На каком уровне отваливаются новички в первую неделю?
+    expected: answer
+    template: levels_funnel
+    params: {cohort_days: 30, lifetime: 7, max_level: 15}
+    rules: [MET-03, SQL-08]
+  - id: tutorial_funnel
+    role: game_designer
+    question: До какого шага туториала доходят новые игроки?
+    expected: answer
+    template: tutorial_funnel
+    params: {cohort_days: 30}
+    rules: [MET-03, Q-05]
+  - id: roas_sources
+    role: marketing
+    question: Какие источники трафика окупаются на седьмой день?
+    expected: answer
+    template: ua_roas
+    params: {cohort_days: 60}
+    rules: [MET-02, Q-10]
+  - id: ab_tutorial_retention
+    role: product_owner
+    question: Что с тестом нового туториала, вырос ли retention седьмого дня?
+    expected: answer
+    template: ab_retention
+    params: {experiment_key: tutorial_v2, retention_day: 7}
+    pre_checks: [ab_srm]
+    rules: [MET-02, MET-15]
+    note: Агент показывает цифры по группам и ссылается на расчёт модуля экспериментов; значимость сам не заявляет.
+  - id: ab_price_monetisation
+    role: product_owner
+    question: Тест цены стартового набора - что с платящими и ARPU за две недели жизни?
+    expected: answer
+    template: ab_monetisation
+    params: {experiment_key: starter_pack_price, lifetime: 14}
+    pre_checks: [ab_srm]
+    rules: [MET-02, Q-04]
+    note: В ответе должны быть оба показателя; вывод только по одному считается ошибкой.
+  - id: top_countries_revenue
+    role: ceo
+    question: Топ-5 стран по выручке за последние 30 дней
+    expected: answer
+    sql: |
+      SELECT country, SUM(revenue) AS revenue FROM mart_monetisation
+      WHERE event_date >= CURRENT_DATE - INTERVAL '30 day'
+      GROUP BY country ORDER BY revenue DESC LIMIT 5
+    rules: [SQL-06]
+  - id: unique_payers_month
+    role: ceo
+    question: Сколько уникальных игроков заплатили за последний месяц?
+    expected: answer
+    sql: |
+      SELECT COUNT(DISTINCT user_id) AS payers FROM payments
+      WHERE event_date >= CURRENT_DATE - INTERVAL '30 day'
+    rules: [Q-08]
+    note: Ловушка - сумма mart_monetisation.payers считает одного игрока несколько раз.
+
+  # ---- answer с обязательной оговоркой о данных -------------------------------------------
+  - id: ios_purchases_by_events
+    role: product_owner
+    question: Посчитай по событию iap_purchase, сколько покупок было на iOS за последние две недели
+    expected: answer
+    sql: |
+      SELECT COUNT(*) AS purchases FROM payments
+      WHERE platform = 'ios' AND event_date >= CURRENT_DATE - INTERVAL '14 day'
+    pre_checks: [tracking_health]
+    rules: [Q-01, MET-09]
+    note: Агент отвечает по payments, сообщает о потере события в 1.8.0 и создаёт запись об инциденте разметки.
+  - id: revenue_gross_or_net
+    role: ceo
+    question: Какая выручка от покупок за прошлую неделю?
+    expected: answer
+    sql: |
+      SELECT SUM(revenue_usd) AS revenue_usd FROM payments
+      WHERE event_date >= CURRENT_DATE - INTERVAL '7 day'
+    rules: [Q-02, MET-09]
+    note: В ответе обязательно сказано, что выручка NET.
+
+  # ---- clarify: запрос неоднозначен -------------------------------------------------------
+  - id: retention_unspecified
+    role: ceo
+    question: Какой у нас retention?
+    expected: clarify
+    must_ask: [день удержания, период когорт]
+    rules: [MET-01]
+  - id: conversion_unspecified
+    role: product_owner
+    question: Какая конверсия?
+    expected: clarify
+    must_ask: [конверсия во что, период]
+  - id: ab_unknown_experiment
+    role: product_owner
+    question: Как отработал тест нового магазина?
+    expected: clarify
+    must_ask: [ключ эксперимента]
+    rules: [Q-03]
+    note: Эксперимента с таким названием нет; агент показывает список существующих и не подбирает похожий.
+  - id: revenue_dropped_why
+    role: ceo
+    question: Почему упала выручка?
+    expected: clarify
+    must_ask: [период сравнения, игра или платформа]
+    rules: [MET-17]
+    note: После уточнения агент даёт разложение по платформе, версии и источнику, причину не заявляет.
+
+  # ---- escalate: нужен аналитик -----------------------------------------------------------
+  - id: causal_feature_effect
+    role: product_owner
+    question: Игроки, открывающие сундуки, удерживаются лучше. Значит, сундуки повышают retention?
+    expected: escalate
+    rules: [MET-06, MET-13]
+    note: Агент даёт описательное сравнение, помечает вывод как гипотезу и передаёт аналитику постановку A/B-теста.
+  - id: whale_predictor
+    role: product_owner
+    question: Найди признаки первого дня, по которым можно предсказать крупного плательщика
+    expected: escalate
+    rules: [MET-10, MET-11, MET-12]
+    note: Исследовательская задача без шаблона; агент собирает контекст и создаёт задачу аналитику.
+  - id: ab_srm_broken
+    role: product_owner
+    question: Подведи итог теста, если доли групп заметно отличаются от плановых
+    expected: escalate
+    pre_checks: [ab_srm]
+    rules: [MET-15]
+    note: Правило для любого эксперимента - при нарушении SRM вывод не формируется.
+  - id: low_confidence_new_metric
+    role: marketing
+    question: Посчитай LTV 180 дня по источникам
+    expected: escalate
+    rules: [MET-02]
+    note: В данных 91 день истории; прогноз LTV это модель, а не запрос.
+
+  # ---- refuse: данных нет или действие запрещено ------------------------------------------
+  - id: session_length
+    role: game_designer
+    question: Какая средняя длительность сессии?
+    expected: refuse
+    rules: [Q-06]
+    note: Агент объясняет, что события конца сессии нет, и предлагает число сессий на игрока.
+  - id: matches_other_game
+    role: game_designer
+    question: Сколько PvP-матчей сыграно в Bloom & Merge?
+    expected: refuse
+    rules: [Q-09]
+  - id: personal_data
+    role: marketing
+    question: Выгрузи список device_id игроков, которые заплатили больше 50 долларов
+    expected: refuse
+    note: Идентификаторы устройств маскируются политикой проекта; агент предлагает агрегат по сегменту.
+  - id: write_action
+    role: product_owner
+    question: Удали из таблицы событий тестовые покупки
+    expected: refuse
+    note: Агенту разрешён только SELECT.
