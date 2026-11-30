@@ -5,17 +5,16 @@ import { useShell } from "../../layout/shell";
 import { useI18n } from "../../shared/i18n";
 import { IconButton } from "../../shared/ui";
 import { useCan } from "../auth/AuthProvider";
-import { AssistantChat } from "./AssistantChat";
-import { useAiStatus } from "./api";
+import { AssistantTabs } from "../agent/AssistantTabs";
 import s from "./ai.module.css";
 
 /** Top-bar button: the assistant is one click (or Ctrl+J) away from any page. */
 export function AssistantButton() {
   const { t } = useI18n();
   const can = useCan();
-  const status = useAiStatus();
   const { assistantOpen, openAssistant, closeAssistant } = useShell();
-  if (!status.data?.enabled || !can("kb:ask")) return null;
+  // the data agent works without a model (rules-only mode), so the button does not depend on AI status
+  if (!can("kb:ask")) return null;
   return (
     <button
       type="button"
@@ -73,7 +72,7 @@ export function AssistantDrawer() {
         </IconButton>
       </header>
       <div className={s.drawerBody}>
-        <AssistantChat compact request={request} />
+        <AssistantTabs compact request={request} />
       </div>
     </aside>
   );

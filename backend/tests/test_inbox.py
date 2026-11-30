@@ -53,6 +53,7 @@ async def test_inbox_shows_only_actionable_tasks(client: AsyncClient, world: Wor
         "alerts": 1,
         "experiment_reviews": 1,
         "experiment_decisions": 0,
+        "agent_escalations": 0,
     }
     assert lead["total"] == 4 and lead["tasks"][0]["kind"] == "alert"  # critical first
     assert {t["link"] for t in lead["tasks"]} >= {"/ems?event=shop_open", f"/ems?tab=aiDrafts&draft={draft.id}"}

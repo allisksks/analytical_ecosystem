@@ -83,3 +83,9 @@ templates:
     keywords: [разметка, трекинг, потеря событий, сверка, качество данных]
     tables: [payments, events]
     defaults: {days: 30}
+  - id: payments_summary
+    file: payments_summary.sql
+    summary: Покупки, уникальные платящие и выручка NET за период по отчёту стора
+    keywords: [выручка, revenue, платящие, payers, покупки, purchases, заплатили, NET]
+    tables: [payments]
+    defaults: {days: 30, platform: all}

@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from sqlalchemy import func, select
 
 from app.core.schemas import Schema
+from app.modules.agent.models import AgentRun
 from app.modules.ems.models import Alert, Event, EventVersion, TrackingDraft, TrackingDraftItem
 from app.modules.experiments.models import Experiment
 from app.modules.iam.deps import DB, CurrentPrincipal
@@ -17,7 +18,15 @@ from app.modules.iam.permissions import P
 from app.modules.query.service import load_project
 
 router = APIRouter(prefix="/inbox", tags=["inbox"])
-Kind = Literal["event_review", "ai_drafts", "alert", "experiment_review", "experiment_decision", "experiment_ready"]
+Kind = Literal[
+    "event_review",
+    "ai_drafts",
+    "alert",
+    "experiment_review",
+    "experiment_decision",
+    "experiment_ready",
+    "agent_escalation",
+]
 
 
 class Task(Schema):
@@ -35,6 +44,7 @@ class Counts(Schema):
     alerts: int = 0
     experiment_reviews: int = 0
     experiment_decisions: int = 0
+    agent_escalations: int = 0
 
     @property
     def total(self) -> int:
@@ -140,6 +150,28 @@ async def inbox(principal: CurrentPrincipal, db: DB, project_id: uuid.UUID) -> I
                         at=e.last_calculated_at,
                     )
                 )
+
+    if can(P.AI_SQL, pid):
+        escalated = (
+            await db.execute(
+                select(AgentRun)
+                .where(AgentRun.project_id == pid, AgentRun.escalation_status == "open")
+                .order_by(AgentRun.created_at.desc())
+                .limit(50)
+            )
+        ).scalars()
+        for r in escalated:
+            counts.agent_escalations += 1
+            tasks.append(
+                Task(
+                    kind="agent_escalation",
+                    title=r.question[:120],
+                    subtitle=r.reason[:160],
+                    link=f"/assistant?run={r.id}",
+                    severity="warning",
+                    at=r.created_at,
+                )
+            )
 
     order = {"critical": 0, "warning": 1, "info": 2}
     tasks.sort(key=lambda t: (order[t.severity], -(t.at.timestamp() if t.at else 0)))

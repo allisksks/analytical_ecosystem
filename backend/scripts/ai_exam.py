@@ -41,7 +41,14 @@ async def main() -> int:
         print(f"{'✅' if item.correct else '❌'} {item.id:40s} {item.latency_ms:7.0f} ms  {item.error}", flush=True)
 
     con = exam.connect(args.data, args.app)
-    report = await exam.run_exam(con, pairs, generate, model=model, threshold=args.threshold, on_item=progress)
+    report = await exam.run_exam(
+        con,
+        pairs,
+        generate,
+        model=model.removesuffix("/latest").rstrip("/").split("/")[-1],
+        threshold=args.threshold,
+        on_item=progress,
+    )
     args.out.write_text(report.markdown(), encoding="utf-8")
     args.out.with_suffix(".json").write_text(
         json.dumps(report.as_dict(), ensure_ascii=False, indent=2), encoding="utf-8"

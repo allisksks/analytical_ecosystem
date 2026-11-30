@@ -1,0 +1,41 @@
+# Second channel of the agent: Telegram through n8n, with HTTPS from Caddy (Telegram webhooks require HTTPS).
+#   docker compose -f docker-compose.yml -f deploy/n8n/docker-compose.n8n.yml --env-file .env up -d
+# PUBLIC_HOST: a DNS name of the VM; without a domain use sslip.io, e.g. 203-0-113-10.sslip.io
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?set PUBLIC_HOST}
+    volumes:
+      - ./deploy/n8n/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [web, n8n]
+
+  n8n:
+    image: n8nio/n8n:1.80.3
+    restart: unless-stopped
+    environment:
+      N8N_HOST: n8n.${PUBLIC_HOST}
+      N8N_PROTOCOL: https
+      WEBHOOK_URL: https://n8n.${PUBLIC_HOST}/
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      GENERIC_TIMEZONE: Europe/Moscow
+      NODE_OPTIONS: --max-old-space-size=384
+      # read by the workflow via $env
+      PLATFORM_URL: http://web:8080
+      PLATFORM_PUBLIC_URL: https://${PUBLIC_HOST}
+      PLATFORM_AGENT_TOKEN: ${PLATFORM_AGENT_TOKEN:?service token with kb:ask in the project}
+      AGENT_PROJECT_ID: ${AGENT_PROJECT_ID:?project id}
+      AGENT_ALLOWED_CHATS: ${AGENT_ALLOWED_CHATS:-}
+      ANALYST_CHAT_ID: ${ANALYST_CHAT_ID:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?bot token from BotFather}
+    volumes: [n8ndata:/home/node/.n8n]
+    mem_limit: 512m
+
+volumes:
+  caddy_data:
+  n8ndata:

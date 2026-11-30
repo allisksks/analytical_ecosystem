@@ -2039,6 +2039,176 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/agent/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Agent mode: with a model or rules only */
+    get: operations["status_api_v1_agent_status_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/ask": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask the agent a question about the project's data */
+    post: operations["ask_api_v1_agent_ask_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/runs/{run_id}/feedback": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Rate an answer (skill E4) */
+    post: operations["feedback_api_v1_agent_runs__run_id__feedback_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Agent journal: my questions, or all for analysts */
+    get: operations["runs_api_v1_agent_runs_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/runs/{run_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One run with trace, SQL and result */
+    get: operations["run_detail_api_v1_agent_runs__run_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/escalations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Escalation queue of the project (E2) */
+    get: operations["escalations_api_v1_agent_escalations_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/escalations/{run_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take or resolve an escalation */
+    post: operations["update_escalation_api_v1_agent_escalations__run_id__post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/insights": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What to improve: outcomes, rules, escalation reasons (F1) */
+    get: operations["insights_api_v1_agent_insights_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/suggestions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Drafts of new templates and rules (F2) */
+    get: operations["suggestions_api_v1_agent_suggestions_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/passport": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Agent passport: skills, rules, templates, autonomy policy */
+    get: operations["get_passport_api_v1_agent_passport_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/inbox": {
     parameters: {
       query?: never;
@@ -2060,6 +2230,267 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AgentAskIn */
+    AgentAskIn: {
+      /**
+       * Project Id
+       * Format: uuid
+       */
+      project_id: string;
+      /** Question */
+      question: string;
+      /** Conversation Id */
+      conversation_id?: string | null;
+      /**
+       * Channel
+       * @default web
+       * @enum {string}
+       */
+      channel?: "web" | "telegram" | "api";
+      /**
+       * Role
+       * @default
+       */
+      role?: string;
+    };
+    /** AgentClarifyOut */
+    AgentClarifyOut: {
+      /** Name */
+      name: string;
+      /** Question */
+      question: string;
+      /** Options */
+      options: string[];
+    };
+    /** AgentFeedbackIn */
+    AgentFeedbackIn: {
+      /**
+       * Rating
+       * @enum {integer}
+       */
+      rating: -1 | 0 | 1;
+      /**
+       * Comment
+       * @default
+       */
+      comment?: string;
+    };
+    /** AgentReplyOut */
+    AgentReplyOut: {
+      /**
+       * Run Id
+       * Format: uuid
+       */
+      run_id: string;
+      /** Conversation Id */
+      conversation_id: string;
+      /**
+       * Outcome
+       * @enum {string}
+       */
+      outcome: "answer" | "clarify" | "escalate" | "refuse";
+      /** Text */
+      text: string;
+      /** Reason */
+      reason: string;
+      /** Message */
+      message: string;
+      /** Rules */
+      rules?: components["schemas"]["AgentRuleOut"][];
+      /** Confidence */
+      confidence?: number | null;
+      /** Level */
+      level?: string | null;
+      /**
+       * Echo
+       * @default
+       */
+      echo?: string;
+      /** Sql */
+      sql?: string | null;
+      /** Columns */
+      columns?: string[];
+      /** Rows */
+      rows?: unknown[][];
+      /** Chart */
+      chart?: {
+        [key: string]: unknown;
+      } | null;
+      /** Clarify */
+      clarify?: components["schemas"]["AgentClarifyOut"][];
+      /** Escalation */
+      escalation?: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * Alternative
+       * @default
+       */
+      alternative?: string;
+      /** Notes */
+      notes?: string[];
+      /** Kb Item Id */
+      kb_item_id?: string | null;
+      /** Trace */
+      trace?: components["schemas"]["AgentStepOut"][];
+      /**
+       * Llm Used
+       * @default false
+       */
+      llm_used?: boolean;
+      /**
+       * Degraded
+       * @default false
+       */
+      degraded?: boolean;
+      /** Model */
+      model?: string | null;
+      /**
+       * Elapsed Ms
+       * @default 0
+       */
+      elapsed_ms?: number;
+    };
+    /** AgentRuleOut */
+    AgentRuleOut: {
+      /** Code */
+      code: string;
+      /** Title */
+      title: string;
+    };
+    /** AgentRunDetailOut */
+    AgentRunDetailOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Conversation Id */
+      conversation_id: string;
+      /** Channel */
+      channel: string;
+      /** Role */
+      role: string;
+      /** Question */
+      question: string;
+      /** Outcome */
+      outcome: string;
+      /** Level */
+      level: string;
+      /** Confidence */
+      confidence: number | null;
+      /** Answer */
+      answer: string;
+      /** Reason */
+      reason: string;
+      /** Rules */
+      rules: string[];
+      /** Escalation Status */
+      escalation_status: string;
+      /** Rating */
+      rating: number;
+      /** Feedback */
+      feedback: string;
+      /** Degraded */
+      degraded: boolean;
+      /** Elapsed Ms */
+      elapsed_ms: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Sql */
+      sql: string;
+      /** Reply */
+      reply: {
+        [key: string]: unknown;
+      };
+      /** Escalation */
+      escalation: {
+        [key: string]: unknown;
+      } | null;
+    };
+    /** AgentRunOut */
+    AgentRunOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Conversation Id */
+      conversation_id: string;
+      /** Channel */
+      channel: string;
+      /** Role */
+      role: string;
+      /** Question */
+      question: string;
+      /** Outcome */
+      outcome: string;
+      /** Level */
+      level: string;
+      /** Confidence */
+      confidence: number | null;
+      /** Answer */
+      answer: string;
+      /** Reason */
+      reason: string;
+      /** Rules */
+      rules: string[];
+      /** Escalation Status */
+      escalation_status: string;
+      /** Rating */
+      rating: number;
+      /** Feedback */
+      feedback: string;
+      /** Degraded */
+      degraded: boolean;
+      /** Elapsed Ms */
+      elapsed_ms: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /** AgentStatusOut */
+    AgentStatusOut: {
+      /** Llm Enabled */
+      llm_enabled: boolean;
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "full" | "rules";
+      /** Model */
+      model: string | null;
+      /** Threshold */
+      threshold: number;
+      /** Skills */
+      skills: number;
+      /** Templates */
+      templates: number;
+    };
+    /** AgentStepOut */
+    AgentStepOut: {
+      /** Skill */
+      skill: string;
+      /** Name */
+      name: string;
+      /** Status */
+      status: string;
+      /**
+       * Detail
+       * @default
+       */
+      detail?: string;
+      /**
+       * Ms
+       * @default 0
+       */
+      ms?: number;
+    };
     /** AiStatus */
     AiStatus: {
       /** Enabled */
@@ -2463,6 +2894,11 @@ export interface components {
        * @default 0
        */
       experiment_decisions?: number;
+      /**
+       * Agent Escalations
+       * @default 0
+       */
+      agent_escalations?: number;
     };
     /** DashboardIn */
     DashboardIn: {
@@ -2687,6 +3123,19 @@ export interface components {
       model: string;
       /** Latency Ms */
       latency_ms: number;
+    };
+    /** EscalationUpdateIn */
+    EscalationUpdateIn: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "taken" | "resolved";
+      /**
+       * Comment
+       * @default
+       */
+      comment?: string;
     };
     /** EventCommentIn */
     EventCommentIn: {
@@ -4816,7 +5265,14 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "event_review" | "ai_drafts" | "alert" | "experiment_review" | "experiment_decision" | "experiment_ready";
+      kind:
+        | "event_review"
+        | "ai_drafts"
+        | "alert"
+        | "experiment_review"
+        | "experiment_decision"
+        | "experiment_ready"
+        | "agent_escalation";
       /** Title */
       title: string;
       /**
@@ -9989,6 +10445,313 @@ export interface operations {
         content: {
           "application/json": {
             [key: string]: number;
+          };
+        };
+      };
+    };
+  };
+  status_api_v1_agent_status_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentStatusOut"];
+        };
+      };
+    };
+  };
+  ask_api_v1_agent_ask_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AgentAskIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentReplyOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  feedback_api_v1_agent_runs__run_id__feedback_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AgentFeedbackIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentRunOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  runs_api_v1_agent_runs_get: {
+    parameters: {
+      query: {
+        project_id: string;
+        limit?: number;
+        conversation_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentRunOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_detail_api_v1_agent_runs__run_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentRunDetailOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  escalations_api_v1_agent_escalations_get: {
+    parameters: {
+      query: {
+        project_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentRunDetailOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_escalation_api_v1_agent_escalations__run_id__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EscalationUpdateIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentRunOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  insights_api_v1_agent_insights_get: {
+    parameters: {
+      query: {
+        project_id: string;
+        days?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  suggestions_api_v1_agent_suggestions_get: {
+    parameters: {
+      query: {
+        project_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          }[];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_passport_api_v1_agent_passport_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
           };
         };
       };
