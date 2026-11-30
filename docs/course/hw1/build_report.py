@@ -385,7 +385,7 @@ def add_runs(par, text: str, size: float, color: str | None = None, bold: bool =
             r.font.color.rgb = RGBColor.from_string(color)
 
 
-def write_docx(blocks: list[tuple]) -> None:
+def write_docx(blocks: list[tuple], out: Path = OUT_DOCX, title_page: bool = True, start_landscape: bool = False) -> None:
     doc = Document()
     st = doc.styles["Normal"]
     st.font.name = FONT
@@ -407,12 +407,33 @@ def write_docx(blocks: list[tuple]) -> None:
         h.paragraph_format.keep_with_next = True
 
     sec = doc.sections[0]
-    sec.page_width, sec.page_height = Cm(21), Cm(29.7)
-    for s_ in (sec,):
-        s_.left_margin = s_.right_margin = Cm(2)
-        s_.top_margin = s_.bottom_margin = Cm(1.8)
+    if start_landscape:
+        sec.orientation = WD_ORIENT.LANDSCAPE
+        sec.page_width, sec.page_height = Cm(29.7), Cm(21)
+        sec.left_margin = sec.right_margin = Cm(1.6)
+        sec.top_margin = sec.bottom_margin = Cm(1.6)
+    else:
+        sec.page_width, sec.page_height = Cm(21), Cm(29.7)
+        sec.left_margin = sec.right_margin = Cm(2)
+        sec.top_margin = sec.bottom_margin = Cm(1.8)
 
-    # title page
+    if title_page:
+        _title_page(doc)
+
+    landscape = start_landscape
+    pending_break = False
+    _body(doc, blocks, landscape, pending_break)
+    for s in doc.sections:
+        fp = s.footer.paragraphs[0]
+        fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        add_runs(fp, "ДЗ 1 • Обработка аналитических запросов • Десятникова А. Д.", 8, MUTED)
+    zoom = doc.settings.element.find(qn("w:zoom"))
+    if zoom is not None:
+        zoom.set(qn("w:percent"), "100")
+    doc.save(out)
+
+
+def _title_page(doc) -> None:
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(120)
     add_runs(p, "Курс «Автоматизация» • Домашнее задание 1", 12, MUTED)
@@ -438,9 +459,8 @@ def write_docx(blocks: list[tuple]) -> None:
         add_runs(p, line, 11)
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
-    landscape = False
-    pending_break = False
 
+def _body(doc, blocks: list[tuple], landscape: bool, pending_break: bool) -> None:
     def usable_width() -> float:
         s = doc.sections[-1]
         return (s.page_width - s.left_margin - s.right_margin) / 360000  # cm
@@ -521,15 +541,6 @@ def write_docx(blocks: list[tuple]) -> None:
                         shade(cell, ZEBRA)
             repeat_header(t.rows[0])
             doc.add_paragraph().paragraph_format.space_after = Pt(2)
-
-    for s in doc.sections:
-        fp = s.footer.paragraphs[0]
-        fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        add_runs(fp, "ДЗ 1 • Обработка аналитических запросов • Десятникова А. Д.", 8, MUTED)
-    zoom = doc.settings.element.find(qn("w:zoom"))
-    if zoom is not None:
-        zoom.set(qn("w:percent"), "100")
-    doc.save(OUT_DOCX)
 
 
 # ---- HTML / PDF ---------------------------------------------------------------------------------------------------
