@@ -17,6 +17,7 @@ oauth_config:
       - app_mentions:read   # вопросы через @analytics-agent в канале аналитики
       - chat:write          # ответы в ветке и карточки эскалаций
       - im:history          # вопросы в личных сообщениях
+      - im:write            # черновик дайджеста мониторинга владельцу в личку
 settings:
   event_subscriptions:
     request_url: https://n8n.PUBLIC_HOST/webhook/agent-slack-events

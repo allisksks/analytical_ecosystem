@@ -37,6 +37,8 @@ services:
       SLACK_SIGNING_SECRET: ${SLACK_SIGNING_SECRET:?signing secret of the Slack app}
       AGENT_ALLOWED_CHANNELS: ${AGENT_ALLOWED_CHANNELS:-}
       ANALYST_CHANNEL: ${ANALYST_CHANNEL:?channel id for escalations}
+      ANALYTICS_CHANNEL: ${ANALYTICS_CHANNEL:-${ANALYST_CHANNEL}}  # where the approved monitoring digest goes
+      MONITORING_OWNER: ${MONITORING_OWNER:-}  # Slack user id: the digest draft comes to this person's DM first
     volumes: [n8ndata:/home/node/.n8n]
     mem_limit: 512m
 

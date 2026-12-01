@@ -24,7 +24,7 @@ from app.modules.semantic import service as semantic
 from app.modules.semantic.compiler import Filter
 
 VIZ = {"line", "bar", "area", "heatmap", "table", "kpi", "pie"}
-FOLDERS = ("", "periodic", "cohort", "monetisation", "version_comparison", "adhoc")
+FOLDERS = ("", "periodic", "cohort", "monetisation", "version_comparison", "monitoring", "adhoc")
 PLACEHOLDER = re.compile(r"\{\{\s*(date_from|date_to)\s*\}\}")
 
 
@@ -100,7 +100,7 @@ async def create_from_template(
         template_key=tpl["key"],
         owner_id=owner_id,
         position=position,
-        filters={"period_days": 30},
+        filters={"period_days": int(tpl.get("period_days", 30))},
         widgets=[],
     )
     for i, w in enumerate(tpl.get("widgets", [])):

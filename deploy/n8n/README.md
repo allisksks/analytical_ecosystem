@@ -25,12 +25,23 @@ Workflow проверен локально: настоящий n8n 1.80.3, вм�
 проверка адреса, отказ на поддельную подпись, вопрос → кнопки → два нажатия → ответ, эскалация в канал
 аналитиков и отказ в неподключённом канале.
 
+## Второй workflow: мониторинг медленных эффектов
+
+[agent-monitoring.workflow.json](agent-monitoring.workflow.json): расписание → `POST /api/v1/monitoring/digest` →
+черновик в Slack-личку владельцу (`MONITORING_OWNER`, Slack user id) с кнопками «Наблюдаем», «Закрыть: сезонное»,
+«Опубликовать в канал». По понедельникам в 09:00 приходит полный дайджест, по будням в 09:30 — только красные сигналы
+(если их нет, сообщения не будет). После нажатия «Опубликовать в канал» дайджест уходит в `ANALYTICS_CHANNEL` с
+отметкой, кто одобрил. Кнопки обрабатывает workflow Slack: он проверяет подпись, записывает решение в реестр трендов
+платформы и отвечает только нажавшему. Запуск вручную — кнопка «Execute workflow» в n8n.
+
+Токену платформы для этого нужно право `semantic:view`. Оба workflow импортируются в n8n и включаются (**Active**).
+
 ## Развёртывание на ВМ
 
 1. **Публичный адрес.** Slack отправляет события только по HTTPS. Со статическим IP домен не нужен:
    `PUBLIC_HOST=203-0-113-10.sslip.io` (IP через дефисы), сертификат Caddy получит сам. В группе
    безопасности откройте порты 80 и 443.
-2. **Сервисный токен платформы.** «Администрирование → Токены»: права `kb:ask`, `dashboards:view` и
+2. **Сервисный токен платформы.** «Администрирование → Токены»: права `kb:ask`, `semantic:view`, `dashboards:view` и
    `dashboards:edit_own` (для кнопки «Собрать отчёт в BI»), проект с данными игры.
    Значение — `PLATFORM_AGENT_TOKEN`, id проекта — `AGENT_PROJECT_ID`. Токен видит данные только этого
    проекта, правила доступа к данным применяются к каждому запросу.
@@ -41,7 +52,8 @@ Workflow проверен локально: настоящий n8n 1.80.3, вм�
 4. **Каналы.** Пригласите бота в канал аналитики (`/invite @analytics-agent`). Id канала для эскалаций
    (`ANALYST_CHANNEL`) и каналов вопросов (`AGENT_ALLOWED_CHANNELS`, через запятую) — в «О канале» внизу.
 5. **`.env` на ВМ:** `PUBLIC_HOST`, `PLATFORM_AGENT_TOKEN`, `AGENT_PROJECT_ID`, `SLACK_BOT_TOKEN`,
-   `SLACK_SIGNING_SECRET`, `ANALYST_CHANNEL`, `AGENT_ALLOWED_CHANNELS`, `N8N_ENCRYPTION_KEY` (случайная строка).
+   `SLACK_SIGNING_SECRET`, `ANALYST_CHANNEL`, `AGENT_ALLOWED_CHANNELS`, `N8N_ENCRYPTION_KEY` (случайная строка),
+   для мониторинга — `MONITORING_OWNER` (Slack user id владельца дайджеста) и `ANALYTICS_CHANNEL` (канал публикации).
 6. **Запуск:**
    ```bash
    docker compose -f docker-compose.yml -f deploy/n8n/docker-compose.n8n.yml --env-file .env up -d

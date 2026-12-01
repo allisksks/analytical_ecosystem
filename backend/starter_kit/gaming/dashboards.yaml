@@ -1,5 +1,5 @@
 # Role dashboards of the "mobile games" pack. Layout: 12-column grid, w = width, h = height in rows (≈ 80px).
-# folder: periodic | cohort | monetisation | version_comparison (adhoc — отчёты ИИ-агента)
+# folder: periodic | cohort | monetisation | version_comparison | monitoring (adhoc — отчёты ИИ-агента)
 # scope: project (created in every game) | portfolio (one per organisation, needs portfolio:view)
 dashboards:
   - key: overview
@@ -323,3 +323,89 @@ dashboards:
         viz: table
         layout: {x: 0, y: 4, w: 12, h: 4}
         spec: {metrics: [events_count], dimensions: [app_version, event_name], filters: [{dimension: event_name, op: in, values: [session_start, tutorial_step, level_start, level_complete, iap_purchase]}]}
+
+  # ---- Monitoring: медленные эффекты, длинное окно и недели (сигналы недели — раздел «Мониторинг»)
+  - key: monitoring_pulse
+    title: Пульс базы
+    role: analyst
+    scope: project
+    folder: monitoring
+    period_days: 91
+    description: "Теряем ли мы игроков: аудитория, приток и удержание по неделям за квартал. Отклонения от нормы за 8 недель — в разделе «Мониторинг»."
+    widgets:
+      - {title: DAU, viz: kpi, layout: {x: 0, y: 0, w: 4, h: 2}, spec: {metrics: [dau]}}
+      - {title: Установки, viz: kpi, layout: {x: 4, y: 0, w: 4, h: 2}, spec: {metrics: [installs]}}
+      - {title: Retention D7, viz: kpi, layout: {x: 8, y: 0, w: 4, h: 2}, spec: {metrics: [retention_d7]}}
+      - title: DAU по неделям и платформам
+        viz: line
+        layout: {x: 0, y: 2, w: 6, h: 4}
+        spec: {metrics: [dau], dimensions: [platform], grain: week}
+        observation: Запас и поток рядом — отток в 1–2% в неделю виден здесь за месяц, а на дневном графике теряется.
+      - title: Retention D1 и D7 по неделям установки
+        viz: line
+        layout: {x: 6, y: 2, w: 6, h: 4}
+        spec: {metrics: [retention_d1, retention_d7], grain: week}
+        observation: Retention D1 — ведущий индикатор D7 на карте метрик; когорты моложе 7 дней исключены.
+      - title: Приток по источникам
+        viz: bar
+        layout: {x: 0, y: 6, w: 6, h: 4}
+        spec: {metrics: [installs], dimensions: [source], grain: week}
+        settings: {stacked: true}
+      - title: Неделя к неделе
+        viz: table
+        layout: {x: 6, y: 6, w: 6, h: 4}
+        spec: {metrics: [dau, installs, retention_d1, sessions_per_user], grain: week}
+  - key: monitoring_payers
+    title: Плательщики
+    role: analyst
+    scope: project
+    folder: monitoring
+    period_days: 91
+    description: "База плательщиков и её экономика по неделям: сколько платят, как часто и сколько приносит каждый."
+    widgets:
+      - {title: Платящие, viz: kpi, layout: {x: 0, y: 0, w: 4, h: 2}, spec: {metrics: [payers]}}
+      - {title: ARPPU, viz: kpi, layout: {x: 4, y: 0, w: 4, h: 2}, spec: {metrics: [arppu]}}
+      - {title: Конверсия в платёж, viz: kpi, layout: {x: 8, y: 0, w: 4, h: 2}, spec: {metrics: [payer_conversion]}}
+      - title: Платящие по неделям и платформам
+        viz: line
+        layout: {x: 0, y: 2, w: 6, h: 4}
+        spec: {metrics: [payers], dimensions: [platform], grain: week}
+        observation: Платящие — сумма дневных; уникальных за период считайте по payments (Q-08).
+      - title: ARPPU и средний чек по неделям
+        viz: line
+        layout: {x: 6, y: 2, w: 6, h: 4}
+        spec: {metrics: [arppu, avg_check], grain: week}
+      - title: Выручка по неделям — покупки и реклама
+        viz: bar
+        layout: {x: 0, y: 6, w: 6, h: 4}
+        spec: {metrics: [iap_revenue, ad_revenue], grain: week}
+        settings: {stacked: true}
+      - title: Товары по неделям
+        viz: table
+        layout: {x: 6, y: 6, w: 6, h: 4}
+        spec: {metrics: [purchases, avg_check], dimensions: [product_id], grain: week}
+  - key: monitoring_tech
+    title: Техтренд
+    role: analyst
+    scope: project
+    folder: monitoring
+    period_days: 91
+    description: "Доходят ли события по версиям и неделям: расхождение события покупки с отчётом стора — первый признак потери трекинга."
+    widgets:
+      - title: Сессии по версиям
+        viz: line
+        layout: {x: 0, y: 0, w: 6, h: 4}
+        spec: {metrics: [events_count], dimensions: [app_version], grain: week, filters: [{dimension: event_name, op: in, values: [session_start]}]}
+      - title: Событие iap_purchase по версиям
+        viz: line
+        layout: {x: 6, y: 0, w: 6, h: 4}
+        spec: {metrics: [events_count], dimensions: [app_version], grain: week, filters: [{dimension: event_name, op: in, values: [iap_purchase]}]}
+      - title: Покупки в отчёте стора по версиям
+        viz: line
+        layout: {x: 0, y: 4, w: 6, h: 4}
+        spec: {metrics: [purchases], dimensions: [app_version], grain: week}
+        observation: Сравните с событием iap_purchase слева — если событий меньше покупок, событие теряется (Q-01).
+      - title: Сессий на игрока
+        viz: line
+        layout: {x: 6, y: 4, w: 6, h: 4}
+        spec: {metrics: [sessions_per_user], dimensions: [platform], grain: week}

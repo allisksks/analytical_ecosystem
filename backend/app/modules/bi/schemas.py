@@ -10,7 +10,7 @@ from app.core.schemas import Schema
 from app.modules.semantic.schemas import ColumnMeta, FilterIn
 
 Viz = Literal["line", "bar", "area", "heatmap", "table", "kpi", "pie"]
-Folder = Literal["", "periodic", "cohort", "monetisation", "version_comparison", "adhoc"]
+Folder = Literal["", "periodic", "cohort", "monetisation", "version_comparison", "monitoring", "adhoc"]
 
 
 class WidgetIn(Schema):

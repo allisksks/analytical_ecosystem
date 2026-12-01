@@ -1,0 +1,238 @@
+{
+  "name": "ИИ-агент — мониторинг медленных эффектов",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1"
+            },
+            {
+              "field": "cronExpression",
+              "expression": "30 9 * * 2-5"
+            }
+          ]
+        }
+      },
+      "name": "Расписание",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "id": "m00"
+    },
+    {
+      "parameters": {},
+      "name": "Запустить вручную",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ],
+      "id": "m01"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Monday — the weekly digest; other weekdays — only red signals that worsened (silence when there are none).\n// A manual run (button in n8n) always builds the full digest.\nconst item = $input.first().json;\nconst manual = !item.timestamp && !item['Day of week'];\nconst monday = new Date().getDay() === 1;\nreturn [{ json: { mode: manual || monday ? 'digest' : 'red' } }];"
+      },
+      "name": "Режим",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "id": "m02"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.PLATFORM_URL }}/api/v1/monitoring/digest",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "project_id",
+              "value": "={{ $env.AGENT_PROJECT_ID }}"
+            },
+            {
+              "name": "base_url",
+              "value": "={{ $env.PLATFORM_PUBLIC_URL }}"
+            },
+            {
+              "name": "trigger",
+              "value": "schedule"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.PLATFORM_AGENT_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "name": "Мониторинг: сигналы недели",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "id": "m03"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The digest as Slack Block Kit: worsened signals with the norm, the streak, segments and the chain on the metric map;\n// buttons to watch or close a trend; «Опубликовать в канал» — the owner approves before the team sees it.\nconst d = $input.first().json;\nconst mode = $('Режим').first().json.mode;\nconst reds = d.worse.filter(s => s.status === 'red');\nif (mode === 'red' && reds.length === 0) return [];\nconst MONEY = /revenue|arpu|ltv|cpi|spend|arppu|arpdau|avg_check/, PCT = /retention|conversion|roas/;\nconst fmt = (m, v) => v == null ? '—' : PCT.test(m) ? (v * 100).toFixed(1) + '%' : MONEY.test(m) ? '$' + Number(v).toFixed(2) : Number(v).toFixed(Math.abs(v) < 10 ? 2 : 0);\nconst pct = v => v == null ? '—' : (v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%';\nconst layer = { mechanic: 'механика', experience: 'опыт игрока', outcome: 'итог' };\nconst items = (mode === 'red' ? reds : d.worse).slice(0, 8);\nconst blocks = [\n  { type: 'header', text: { type: 'plain_text', text: (mode === 'red' ? 'Красные сигналы' : 'Мониторинг') + ' · неделя с ' + d.week } },\n  { type: 'context', elements: [{ type: 'mrkdwn', text: `:red_circle: ${d.summary.red} · :large_yellow_circle: ${d.summary.watch} · :large_green_circle: ${d.summary.ok} — норма за 8 недель, «красный» = две недели вне полосы 80%` }] },\n];\nif (!items.length) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: ':white_check_mark: Ухудшений нет — все метрики в своей норме.' } });\nfor (const s of items) {\n  const seg = s.segments.length ? (s.segments_consistent ? 'все сегменты в одну сторону' : 'сегменты расходятся: ' + s.segments.slice(0, 3).map(g => `${g.value} ${pct(g.deviation)}`).join(', ')) : '';\n  const chain = (s.chain || []).slice(0, 2).map(c => '› ' + c).join('\\n');\n  blocks.push({ type: 'section', text: { type: 'mrkdwn', text:\n    `*${s.label}*${s.layer ? ' · ' + layer[s.layer] : ''} — ${fmt(s.metric, s.fact)} против нормы ${fmt(s.metric, s.norm)} (*${pct(s.deviation)}*)\\n` +\n    `${s.weeks_outside} нед. вне нормы с ${s.since}, накоплено ${fmt(s.metric, s.cumulative)}${seg ? '; ' + seg : ''}` + (chain ? '\\n' + chain : '') } });\n  if (s.trend_id) blocks.push({ type: 'actions', elements: [\n    { type: 'button', action_id: 'mon_watch', value: s.trend_id, text: { type: 'plain_text', text: 'Наблюдаем' } },\n    { type: 'button', action_id: 'mon_seasonal', value: s.trend_id, text: { type: 'plain_text', text: 'Закрыть: сезонное' } },\n  ] });\n}\nif (mode === 'digest' && d.better.length) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: '*Рост вне нормы:* ' + d.better.slice(0, 8).map(s => `${s.label} ${pct(s.deviation)}`).join(' · ') }] });\nblocks.push({ type: 'actions', elements: [\n  { type: 'button', style: 'primary', action_id: 'mon_publish', value: d.week, text: { type: 'plain_text', text: 'Опубликовать в канал' } },\n  { type: 'button', action_id: 'mon_open', url: d.link, text: { type: 'plain_text', text: 'Открыть мониторинг' } },\n] });\nreturn [{ json: { text: `Мониторинг · неделя с ${d.week}: ${d.summary.red} красных, ${d.summary.watch} наблюдаем`, blocks } }];"
+      },
+      "name": "Черновик дайджеста (Block Kit)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        220
+      ],
+      "id": "m04"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_API_URL || 'https://slack.com/api' }}/chat.postMessage",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SLACK_BOT_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: $env.MONITORING_OWNER, text: $json.text, blocks: $json.blocks }) }}",
+        "options": {}
+      },
+      "name": "Slack: черновик владельцу",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        220
+      ],
+      "id": "m05"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_API_URL || 'https://slack.com/api' }}/chat.postMessage",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SLACK_BOT_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: $env.MONITORING_OWNER, text: ':warning: Мониторинг не запустился: платформа не ответила. Проверьте сервис или запустите вручную из n8n.' }) }}",
+        "options": {}
+      },
+      "name": "Slack: мониторинг не запустился",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        420
+      ],
+      "id": "m06"
+    }
+  ],
+  "connections": {
+    "Расписание": {
+      "main": [
+        [
+          {
+            "node": "Режим",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Запустить вручную": {
+      "main": [
+        [
+          {
+            "node": "Режим",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Режим": {
+      "main": [
+        [
+          {
+            "node": "Мониторинг: сигналы недели",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Мониторинг: сигналы недели": {
+      "main": [
+        [
+          {
+            "node": "Черновик дайджеста (Block Kit)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack: мониторинг не запустился",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Черновик дайджеста (Block Kit)": {
+      "main": [
+        [
+          {
+            "node": "Slack: черновик владельцу",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Moscow"
+  },
+  "pinData": {},
+  "meta": {}
+}

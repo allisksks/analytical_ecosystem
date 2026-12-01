@@ -1,4 +1,5 @@
 import {
+  Activity,
   BookOpen,
   Briefcase,
   Database,
@@ -48,6 +49,7 @@ export function useNavGroups(): SideGroup[] {
         }),
         ...item(can("portfolio:view"), { to: "/bi/portfolio", label: "nav.portfolio", icon: <Briefcase size={18} /> }),
         ...item(can("semantic:view"), { to: "/bi/cohorts", label: "nav.cohorts", icon: <Users size={18} /> }),
+        ...item(can("semantic:view"), { to: "/monitoring", label: "nav.monitoring", icon: <Activity size={18} /> }),
         ...item(any("sql:run", "sql:run_all"), {
           to: "/data/sql",
           label: "nav.sql",

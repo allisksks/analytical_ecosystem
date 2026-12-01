@@ -1,0 +1,133 @@
+.wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.summary,
+.boards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--fs-sm);
+}
+.boardLink {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--brand-tint);
+  color: var(--brand);
+  text-decoration: none;
+}
+.boardLink:hover {
+  background: var(--brand-light);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent-data);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.cardBad {
+  border-left-color: var(--neg-text);
+}
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: var(--fs-sm);
+}
+.neg {
+  color: var(--neg-text);
+  font-weight: 600;
+}
+.pos {
+  color: var(--pos-text);
+  font-weight: 600;
+}
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+}
+.segment {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+.down {
+  color: var(--neg-text);
+}
+.up {
+  color: var(--pos-text);
+}
+.chain {
+  font-size: var(--fs-sm);
+}
+.chain summary {
+  cursor: pointer;
+  color: var(--ink-3);
+}
+.chain ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.calm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--fs-sm);
+}
+.calmItem {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--brand-tint);
+}
+.spark {
+  width: 160px;
+  height: 40px;
+}
+.band {
+  fill: var(--brand-light);
+  opacity: 0.8;
+}
+.line {
+  fill: none;
+  stroke: var(--accent-data);
+  stroke-width: 2;
+}
+.lineBad {
+  stroke: var(--neg-text);
+}
+.dot {
+  fill: var(--accent-data);
+}
+.dotBad {
+  fill: var(--neg-text);
+}

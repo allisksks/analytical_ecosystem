@@ -4,39 +4,40 @@
 #
 # kind:     metric (ref — ключ метрики семантического слоя) | event (ref — имя события) | feature | hypothesis | note
 # relation: drives (влияет на) | part_of (входит в) | leading (ведущий индикатор) | measures (измеряет) | correlates (связаны, не причина)
+# layer:    mechanic (механика: события, фичи, закупка) | experience (опыт игрока) | outcome (итог: удержание, деньги)
 # sign:     + (растёт вместе) | - (в обратную сторону) | ? (не известно)
 nodes:
   # деньги
-  - {id: revenue, kind: metric, ref: revenue, label: Выручка, x: 640, y: 0}
-  - {id: iap_revenue, kind: metric, ref: iap_revenue, label: Выручка от покупок, x: 420, y: 120}
-  - {id: ad_revenue, kind: metric, ref: ad_revenue, label: Рекламная выручка, x: 860, y: 120}
-  - {id: arpdau, kind: metric, ref: arpdau, label: ARPDAU, x: 1080, y: 0}
-  - {id: payers, kind: metric, ref: payers, label: Платящие, x: 300, y: 260}
-  - {id: arppu, kind: metric, ref: arppu, label: ARPPU, x: 540, y: 260}
-  - {id: payer_conversion, kind: metric, ref: payer_conversion, label: Конверсия в платёж, x: 300, y: 400}
-  - {id: avg_check, kind: metric, ref: avg_check, label: Средний чек, x: 540, y: 400}
-  - {id: purchases, kind: metric, ref: purchases, label: Покупки, x: 760, y: 400}
+  - {id: revenue, kind: metric, ref: revenue, label: Выручка, x: 640, y: 0, layer: outcome}
+  - {id: iap_revenue, kind: metric, ref: iap_revenue, label: Выручка от покупок, x: 420, y: 120, layer: outcome}
+  - {id: ad_revenue, kind: metric, ref: ad_revenue, label: Рекламная выручка, x: 860, y: 120, layer: outcome}
+  - {id: arpdau, kind: metric, ref: arpdau, label: ARPDAU, x: 1080, y: 0, layer: outcome}
+  - {id: payers, kind: metric, ref: payers, label: Платящие, x: 300, y: 260, layer: outcome}
+  - {id: arppu, kind: metric, ref: arppu, label: ARPPU, x: 540, y: 260, layer: outcome}
+  - {id: payer_conversion, kind: metric, ref: payer_conversion, label: Конверсия в платёж, x: 300, y: 400, layer: experience}
+  - {id: avg_check, kind: metric, ref: avg_check, label: Средний чек, x: 540, y: 400, layer: experience}
+  - {id: purchases, kind: metric, ref: purchases, label: Покупки, x: 760, y: 400, layer: experience}
   # аудитория и удержание
-  - {id: dau, kind: metric, ref: dau, label: DAU, x: 860, y: 260}
-  - {id: installs, kind: metric, ref: installs, label: Установки, x: 1140, y: 400}
-  - {id: retention_d1, kind: metric, ref: retention_d1, label: Retention D1, x: 760, y: 560}
-  - {id: retention_d7, kind: metric, ref: retention_d7, label: Retention D7, x: 980, y: 560}
-  - {id: retention_d30, kind: metric, ref: retention_d30, label: Retention D30, x: 1200, y: 560}
-  - {id: sessions_per_user, kind: metric, ref: sessions_per_user, label: Сессий на игрока, x: 1200, y: 260}
+  - {id: dau, kind: metric, ref: dau, label: DAU, x: 860, y: 260, layer: outcome}
+  - {id: installs, kind: metric, ref: installs, label: Установки, x: 1140, y: 400, layer: mechanic}
+  - {id: retention_d1, kind: metric, ref: retention_d1, label: Retention D1, x: 760, y: 560, layer: experience}
+  - {id: retention_d7, kind: metric, ref: retention_d7, label: Retention D7, x: 980, y: 560, layer: outcome}
+  - {id: retention_d30, kind: metric, ref: retention_d30, label: Retention D30, x: 1200, y: 560, layer: outcome}
+  - {id: sessions_per_user, kind: metric, ref: sessions_per_user, label: Сессий на игрока, x: 1200, y: 260, layer: experience}
   # закупка
-  - {id: spend, kind: metric, ref: spend, label: Расходы на закупку, x: 1420, y: 260}
-  - {id: cpi, kind: metric, ref: cpi, label: CPI, x: 1420, y: 400}
-  - {id: ltv_d7, kind: metric, ref: ltv_d7, label: LTV D7, x: 1640, y: 260}
-  - {id: roas_d7, kind: metric, ref: roas_d7, label: ROAS D7, x: 1640, y: 400}
+  - {id: spend, kind: metric, ref: spend, label: Расходы на закупку, x: 1420, y: 260, layer: mechanic}
+  - {id: cpi, kind: metric, ref: cpi, label: CPI, x: 1420, y: 400, layer: mechanic}
+  - {id: ltv_d7, kind: metric, ref: ltv_d7, label: LTV D7, x: 1640, y: 260, layer: outcome}
+  - {id: roas_d7, kind: metric, ref: roas_d7, label: ROAS D7, x: 1640, y: 400, layer: outcome}
   # события
-  - {id: ev_tutorial, kind: event, ref: tutorial_step, label: tutorial_step, x: 540, y: 720}
-  - {id: ev_level, kind: event, ref: level_complete, label: level_complete, x: 980, y: 720}
-  - {id: ev_session, kind: event, ref: session_start, label: session_start, x: 1200, y: 120}
-  - {id: ev_iap, kind: event, ref: iap_purchase, label: iap_purchase, x: 760, y: 720}
+  - {id: ev_tutorial, kind: event, ref: tutorial_step, label: tutorial_step, x: 540, y: 720, layer: mechanic}
+  - {id: ev_level, kind: event, ref: level_complete, label: level_complete, x: 980, y: 720, layer: mechanic}
+  - {id: ev_session, kind: event, ref: session_start, label: session_start, x: 1200, y: 120, layer: mechanic}
+  - {id: ev_iap, kind: event, ref: iap_purchase, label: iap_purchase, x: 760, y: 720, layer: mechanic}
   # фичи и гипотезы
-  - {id: f_tutorial, kind: feature, label: Туториал, x: 300, y: 720, note: "Эксперимент tutorial_v2"}
-  - {id: f_starter, kind: feature, label: Стартовый набор, x: 80, y: 400, note: "Ценовой тест starter_pack_price"}
-  - {id: h_tutorial, kind: hypothesis, label: Новый туториал повышает D1, x: 300, y: 560, note: "Проверяется A/B, не сравнением дошедших и не дошедших (MET-06)"}
+  - {id: f_tutorial, kind: feature, label: Туториал, x: 300, y: 720, note: "Эксперимент tutorial_v2", layer: mechanic}
+  - {id: f_starter, kind: feature, label: Стартовый набор, x: 80, y: 400, note: "Ценовой тест starter_pack_price", layer: mechanic}
+  - {id: h_tutorial, kind: hypothesis, label: Новый туториал повышает D1, x: 300, y: 560, note: "Проверяется A/B, не сравнением дошедших и не дошедших (MET-06)", layer: experience}
 edges:
   - {source: iap_revenue, target: revenue, relation: part_of, sign: "+"}
   - {source: ad_revenue, target: revenue, relation: part_of, sign: "+"}

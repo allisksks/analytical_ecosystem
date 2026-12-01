@@ -16,6 +16,7 @@ MODEL_MODULES: list[str] = [
     "app.modules.experiments.models",
     "app.modules.ai.models",
     "app.modules.agent.models",
+    "app.modules.monitoring.models",
 ]
 
 

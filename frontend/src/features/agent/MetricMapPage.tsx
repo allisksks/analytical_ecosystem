@@ -38,7 +38,8 @@ import s from "./metricMap.module.css";
 type Kind = Schemas["MapNode"]["kind"];
 type Relation = Schemas["MapEdge"]["relation"];
 type Sign = Schemas["MapEdge"]["sign"];
-type NodeData = { kind: Kind; ref: string; label: string; note: string };
+type Layer = Schemas["MapNode"]["layer"];
+type NodeData = { kind: Kind; ref: string; label: string; note: string; layer: Layer };
 type EdgeData = { relation: Relation; sign: Sign; note: string };
 
 const ICON: Record<Kind, ReactNode> = {
@@ -62,11 +63,14 @@ function MapNodeView({ data, selected }: NodeProps<Node<NodeData>>) {
       <Handle type="target" position={Position.Top} className={s.handle} />
       <span className={s.nodeIcon}>{ICON[data.kind]}</span>
       <span className={s.nodeLabel}>{data.label || data.ref}</span>
+      {data.layer && <span className={`${s.layerTag} ${s[`layer_${data.layer}`]}`}>{LAYER_SHORT[data.layer]}</span>}
       {data.note && <span className={s.nodeDot} aria-hidden />}
       <Handle type="source" position={Position.Bottom} className={s.handle} />
     </div>
   );
 }
+
+const LAYER_SHORT: Record<string, string> = { mechanic: "М", experience: "О", outcome: "И" };
 
 const nodeTypes = { map: MapNodeView };
 
@@ -92,7 +96,7 @@ function toNodes(doc: MapDoc): Node<NodeData>[] {
     id: n.id,
     type: "map",
     position: { x: n.x ?? 0, y: n.y ?? 0 },
-    data: { kind: n.kind, ref: n.ref ?? "", label: n.label ?? "", note: n.note ?? "" },
+    data: { kind: n.kind, ref: n.ref ?? "", label: n.label ?? "", note: n.note ?? "", layer: n.layer ?? "" },
   }));
 }
 
@@ -152,7 +156,13 @@ function MapEditor({ doc, projectId }: { doc: MapDoc; projectId: string }) {
         type: "map",
         selected: true,
         position: { x: 80 + (count % 6) * 40, y: 80 + (count % 6) * 30 },
-        data: { kind, ref, label: label || t(`metricMap.kinds.${kind}` as TKey), note: "" },
+        data: {
+          kind,
+          ref,
+          label: label || t(`metricMap.kinds.${kind}` as TKey),
+          note: "",
+          layer: kind === "event" || kind === "feature" ? "mechanic" : "",
+        },
       },
     ]);
     setDirty(true);
@@ -185,6 +195,7 @@ function MapEditor({ doc, projectId }: { doc: MapDoc; projectId: string }) {
         ref: n.data.ref,
         label: n.data.label,
         note: n.data.note,
+        layer: n.data.layer,
         x: Math.round(n.position.x),
         y: Math.round(n.position.y),
       })),
@@ -331,6 +342,18 @@ function MapEditor({ doc, projectId }: { doc: MapDoc; projectId: string }) {
                   disabled={!canEdit}
                   onChange={(e) => patchNode({ label: e.target.value })}
                 />
+              </Field>
+              <Field label={t("metricMap.layer")}>
+                <Select
+                  value={selectedNode.data.layer ?? ""}
+                  disabled={!canEdit}
+                  onChange={(e) => patchNode({ layer: e.target.value as Layer })}
+                >
+                  <option value="">{t("metricMap.layers.none")}</option>
+                  <option value="mechanic">{t("metricMap.layers.mechanic")}</option>
+                  <option value="experience">{t("metricMap.layers.experience")}</option>
+                  <option value="outcome">{t("metricMap.layers.outcome")}</option>
+                </Select>
               </Field>
               <Field label={t("metricMap.note")}>
                 <Textarea

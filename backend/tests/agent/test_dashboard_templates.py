@@ -18,7 +18,7 @@ WIDGETS = [(t["key"], w) for t in TEMPLATES if t.get("scope") != "portfolio" for
 def test_every_template_is_in_a_known_folder() -> None:
     assert all(t.get("folder", "") in FOLDERS for t in TEMPLATES)
     folders = {t.get("folder") for t in TEMPLATES}
-    assert {"periodic", "cohort", "monetisation", "version_comparison"} <= folders
+    assert {"periodic", "cohort", "monetisation", "version_comparison", "monitoring"} <= folders
 
 
 @pytest.mark.parametrize(("tpl", "widget"), WIDGETS, ids=[f"{k}:{w['title']}" for k, w in WIDGETS])

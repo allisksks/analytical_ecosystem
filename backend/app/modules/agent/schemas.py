@@ -123,6 +123,7 @@ class MapNode(Schema):
     x: float = 0
     y: float = 0
     note: str = ""
+    layer: Literal["", "mechanic", "experience", "outcome"] = ""
 
 
 class MapEdge(Schema):

@@ -19,7 +19,7 @@ import { defaultFilters, toGlobal } from "./filters";
 import s from "./bi.module.css";
 
 type Section = "dashboards" | "portfolio" | "cohorts";
-const FOLDERS = ["periodic", "cohort", "monetisation", "version_comparison", "adhoc", ""] as const;
+const FOLDERS = ["periodic", "cohort", "monetisation", "version_comparison", "monitoring", "adhoc", ""] as const;
 type FolderKey = (typeof FOLDERS)[number];
 
 /** Dashboards grouped by folder; the «Ad hoc» folder holds reports built by the AI agent. */

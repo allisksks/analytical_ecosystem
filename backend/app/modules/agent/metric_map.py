@@ -17,6 +17,8 @@ import yaml
 from app.modules.agent.knowledge import PACK_DIR, load_pack
 
 KINDS = ("metric", "event", "feature", "hypothesis", "note")
+# where a node sits in the chain «mechanic → experience of the player → outcome» (monitoring reads it)
+LAYERS = ("", "mechanic", "experience", "outcome")
 RELATIONS = {
     "drives": "влияет на",
     "part_of": "входит в",
@@ -95,6 +97,7 @@ def validate(doc: dict[str, Any], metric_keys: set[str] | None = None) -> dict[s
                 "x": float(n.get("x") or 0),
                 "y": float(n.get("y") or 0),
                 "note": str(n.get("note") or "")[:1000],
+                "layer": n.get("layer") if n.get("layer") in LAYERS else "",
             }
         )
     edges, seen = [], set()
