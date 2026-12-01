@@ -268,3 +268,17 @@
   font-size: var(--fs-sm);
   max-width: 70ch;
 }
+.reportLink {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--brand-tint);
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+.reportLink:hover {
+  background: var(--brand-light);
+}

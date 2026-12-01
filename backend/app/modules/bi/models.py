@@ -23,6 +23,8 @@ class Dashboard(TimestampMixin, Base):
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str] = mapped_column(Text, default="")
     role: Mapped[str] = mapped_column(String(32), default="")  # audience of a template
+    # folder in the BI list: "" (general) | periodic | cohort | monetisation | version_comparison | adhoc
+    folder: Mapped[str] = mapped_column(String(32), default="", server_default="", index=True)
     template_key: Mapped[str] = mapped_column(String(64), default="")
     owner_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     position: Mapped[int] = mapped_column(Integer, default=0)

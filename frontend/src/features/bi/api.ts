@@ -101,6 +101,19 @@ export function useBiMutations() {
         (await api.POST("/api/v1/dashboards/from-template", { body })).data!,
       onSuccess: () => qc.invalidateQueries({ queryKey: ["dashboards"] }),
     }),
+    update: useMutation({
+      mutationFn: async ({ id, body }: { id: string; body: Schemas["DashboardPatch"] }) =>
+        (
+          await api.PATCH("/api/v1/dashboards/{dashboard_id}", {
+            params: { path: { dashboard_id: id } },
+            body,
+          })
+        ).data!,
+      onSuccess: (_d, v) => {
+        void qc.invalidateQueries({ queryKey: ["dashboards"] });
+        void refreshDash(v.id);
+      },
+    }),
     remove: useMutation({
       mutationFn: async (id: string) =>
         api.DELETE("/api/v1/dashboards/{dashboard_id}", { params: { path: { dashboard_id: id } } }),

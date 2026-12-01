@@ -106,3 +106,53 @@ class AgentStatusOut(Schema):
     threshold: float
     skills: int
     templates: int
+
+
+class ReportOut(Schema):
+    dashboard_id: uuid.UUID
+    title: str
+    url: str
+    widgets: int
+
+
+class MapNode(Schema):
+    id: str = Field(min_length=1, max_length=64)
+    kind: Literal["metric", "event", "feature", "hypothesis", "note"]
+    ref: str = ""
+    label: str = ""
+    x: float = 0
+    y: float = 0
+    note: str = ""
+
+
+class MapEdge(Schema):
+    id: str = ""
+    source: str
+    target: str
+    relation: Literal["drives", "part_of", "leading", "measures", "correlates"] = "drives"
+    sign: Literal["+", "-", "?"] = "?"
+    note: str = ""
+
+
+class MetricMapIn(Schema):
+    nodes: list[MapNode] = Field(max_length=300)
+    edges: list[MapEdge] = Field(max_length=1000)
+
+
+class MetricMapOut(MetricMapIn):
+    version: int = 0
+    updated_by: str = ""
+    updated_at: datetime | None = None
+    can_edit: bool = False
+    is_default: bool = False
+
+
+class CatalogItem(Schema):
+    ref: str
+    label: str
+
+
+class MapCatalogOut(Schema):
+    metrics: list[CatalogItem]
+    events: list[CatalogItem]
+    relations: dict[str, str]

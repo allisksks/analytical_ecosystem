@@ -1,0 +1,70 @@
+# Карта метрик по умолчанию: что с чем связано и что на что влияет.
+# Лид аналитики правит карту в платформе («Данные → Карта метрик»); эта версия — стартовая для нового проекта.
+# Агент ходит по карте как по дереву: от метрики вопроса к связанным, и по ним углубляет ad hoc отчёт в BI.
+#
+# kind:     metric (ref — ключ метрики семантического слоя) | event (ref — имя события) | feature | hypothesis | note
+# relation: drives (влияет на) | part_of (входит в) | leading (ведущий индикатор) | measures (измеряет) | correlates (связаны, не причина)
+# sign:     + (растёт вместе) | - (в обратную сторону) | ? (не известно)
+nodes:
+  # деньги
+  - {id: revenue, kind: metric, ref: revenue, label: Выручка, x: 640, y: 0}
+  - {id: iap_revenue, kind: metric, ref: iap_revenue, label: Выручка от покупок, x: 420, y: 120}
+  - {id: ad_revenue, kind: metric, ref: ad_revenue, label: Рекламная выручка, x: 860, y: 120}
+  - {id: arpdau, kind: metric, ref: arpdau, label: ARPDAU, x: 1080, y: 0}
+  - {id: payers, kind: metric, ref: payers, label: Платящие, x: 300, y: 260}
+  - {id: arppu, kind: metric, ref: arppu, label: ARPPU, x: 540, y: 260}
+  - {id: payer_conversion, kind: metric, ref: payer_conversion, label: Конверсия в платёж, x: 300, y: 400}
+  - {id: avg_check, kind: metric, ref: avg_check, label: Средний чек, x: 540, y: 400}
+  - {id: purchases, kind: metric, ref: purchases, label: Покупки, x: 760, y: 400}
+  # аудитория и удержание
+  - {id: dau, kind: metric, ref: dau, label: DAU, x: 860, y: 260}
+  - {id: installs, kind: metric, ref: installs, label: Установки, x: 1140, y: 400}
+  - {id: retention_d1, kind: metric, ref: retention_d1, label: Retention D1, x: 760, y: 560}
+  - {id: retention_d7, kind: metric, ref: retention_d7, label: Retention D7, x: 980, y: 560}
+  - {id: retention_d30, kind: metric, ref: retention_d30, label: Retention D30, x: 1200, y: 560}
+  - {id: sessions_per_user, kind: metric, ref: sessions_per_user, label: Сессий на игрока, x: 1200, y: 260}
+  # закупка
+  - {id: spend, kind: metric, ref: spend, label: Расходы на закупку, x: 1420, y: 260}
+  - {id: cpi, kind: metric, ref: cpi, label: CPI, x: 1420, y: 400}
+  - {id: ltv_d7, kind: metric, ref: ltv_d7, label: LTV D7, x: 1640, y: 260}
+  - {id: roas_d7, kind: metric, ref: roas_d7, label: ROAS D7, x: 1640, y: 400}
+  # события
+  - {id: ev_tutorial, kind: event, ref: tutorial_step, label: tutorial_step, x: 540, y: 720}
+  - {id: ev_level, kind: event, ref: level_complete, label: level_complete, x: 980, y: 720}
+  - {id: ev_session, kind: event, ref: session_start, label: session_start, x: 1200, y: 120}
+  - {id: ev_iap, kind: event, ref: iap_purchase, label: iap_purchase, x: 760, y: 720}
+  # фичи и гипотезы
+  - {id: f_tutorial, kind: feature, label: Туториал, x: 300, y: 720, note: "Эксперимент tutorial_v2"}
+  - {id: f_starter, kind: feature, label: Стартовый набор, x: 80, y: 400, note: "Ценовой тест starter_pack_price"}
+  - {id: h_tutorial, kind: hypothesis, label: Новый туториал повышает D1, x: 300, y: 560, note: "Проверяется A/B, не сравнением дошедших и не дошедших (MET-06)"}
+edges:
+  - {source: iap_revenue, target: revenue, relation: part_of, sign: "+"}
+  - {source: ad_revenue, target: revenue, relation: part_of, sign: "+"}
+  - {source: revenue, target: arpdau, relation: drives, sign: "+", note: "ARPDAU = выручка / DAU"}
+  - {source: dau, target: arpdau, relation: drives, sign: "-", note: "Рост DAU без роста выручки снижает ARPDAU"}
+  - {source: payers, target: iap_revenue, relation: drives, sign: "+"}
+  - {source: arppu, target: iap_revenue, relation: drives, sign: "+"}
+  - {source: payer_conversion, target: payers, relation: drives, sign: "+"}
+  - {source: dau, target: payers, relation: drives, sign: "+"}
+  - {source: avg_check, target: arppu, relation: drives, sign: "+"}
+  - {source: purchases, target: iap_revenue, relation: drives, sign: "+"}
+  - {source: dau, target: ad_revenue, relation: drives, sign: "+", note: "Показы рекламы растут с аудиторией (Q-07)"}
+  - {source: installs, target: dau, relation: drives, sign: "+"}
+  - {source: retention_d7, target: dau, relation: drives, sign: "+"}
+  - {source: retention_d1, target: retention_d7, relation: leading, sign: "+"}
+  - {source: retention_d7, target: retention_d30, relation: leading, sign: "+"}
+  - {source: sessions_per_user, target: retention_d7, relation: correlates, sign: "+", note: "Связь, а не причина: активные игроки и заходят чаще, и остаются"}
+  - {source: spend, target: installs, relation: drives, sign: "+"}
+  - {source: spend, target: cpi, relation: drives, sign: "+", note: "CPI = расходы / установки"}
+  - {source: ltv_d7, target: roas_d7, relation: drives, sign: "+"}
+  - {source: cpi, target: roas_d7, relation: drives, sign: "-"}
+  - {source: retention_d7, target: ltv_d7, relation: drives, sign: "+"}
+  - {source: ev_session, target: dau, relation: measures, sign: "+"}
+  - {source: ev_iap, target: purchases, relation: measures, sign: "+", note: "Событие теряется на iOS 1.8.0 — деньги по payments (Q-01)"}
+  - {source: ev_tutorial, target: retention_d1, relation: leading, sign: "+", note: "Дошедшие до конца туториала — самоотбор, причину проверяет A/B"}
+  - {source: ev_level, target: retention_d7, relation: leading, sign: "+"}
+  - {source: f_tutorial, target: ev_tutorial, relation: drives, sign: "?"}
+  - {source: f_tutorial, target: h_tutorial, relation: drives, sign: "?"}
+  - {source: h_tutorial, target: retention_d1, relation: drives, sign: "+"}
+  - {source: f_starter, target: payer_conversion, relation: drives, sign: "?", note: "Цена набора: рост ARPU при падении доли платящих (Q-04)"}
+  - {source: f_starter, target: arppu, relation: drives, sign: "?"}

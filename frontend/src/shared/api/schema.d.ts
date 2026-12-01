@@ -2209,6 +2209,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/agent/runs/{run_id}/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Build an ad hoc BI report from an answer */
+    post: operations["build_report_api_v1_agent_runs__run_id__report_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/metric-map": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Metric map of the project (default if not edited yet) */
+    get: operations["get_metric_map_api_v1_agent_metric_map_get"];
+    /** Save the metric map (analytics lead) */
+    put: operations["put_metric_map_api_v1_agent_metric_map_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/metric-map/catalog": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Metrics and events the map can refer to */
+    get: operations["metric_map_catalog_api_v1_agent_metric_map_catalog_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/inbox": {
     parameters: {
       query?: never;
@@ -2716,6 +2768,13 @@ export interface components {
       /** File */
       file: string;
     };
+    /** CatalogItem */
+    CatalogItem: {
+      /** Ref */
+      ref: string;
+      /** Label */
+      label: string;
+    };
     /** ChannelIn */
     ChannelIn: {
       /** Name */
@@ -2911,6 +2970,12 @@ export interface components {
        * @default
        */
       description?: string;
+      /**
+       * Folder
+       * @default
+       * @enum {string}
+       */
+      folder?: "" | "periodic" | "cohort" | "monetisation" | "version_comparison" | "adhoc";
       /** Filters */
       filters?: {
         [key: string]: unknown;
@@ -2931,6 +2996,11 @@ export interface components {
       description: string;
       /** Role */
       role: string;
+      /**
+       * Folder
+       * @default
+       */
+      folder?: string;
       /** Template Key */
       template_key: string;
       /** Owner Id */
@@ -2967,6 +3037,8 @@ export interface components {
       title?: string | null;
       /** Description */
       description?: string | null;
+      /** Folder */
+      folder?: ("" | "periodic" | "cohort" | "monetisation" | "version_comparison" | "adhoc") | null;
       /** Filters */
       filters?: {
         [key: string]: unknown;
@@ -2989,6 +3061,11 @@ export interface components {
       description: string;
       /** Role */
       role: string;
+      /**
+       * Folder
+       * @default
+       */
+      folder?: string;
       /** Template Key */
       template_key: string;
       /** Owner Id */
@@ -4177,6 +4254,81 @@ export interface components {
       /** Password */
       password: string;
     };
+    /** MapCatalogOut */
+    MapCatalogOut: {
+      /** Metrics */
+      metrics: components["schemas"]["CatalogItem"][];
+      /** Events */
+      events: components["schemas"]["CatalogItem"][];
+      /** Relations */
+      relations: {
+        [key: string]: string;
+      };
+    };
+    /** MapEdge */
+    MapEdge: {
+      /**
+       * Id
+       * @default
+       */
+      id?: string;
+      /** Source */
+      source: string;
+      /** Target */
+      target: string;
+      /**
+       * Relation
+       * @default drives
+       * @enum {string}
+       */
+      relation?: "drives" | "part_of" | "leading" | "measures" | "correlates";
+      /**
+       * Sign
+       * @default ?
+       * @enum {string}
+       */
+      sign?: "+" | "-" | "?";
+      /**
+       * Note
+       * @default
+       */
+      note?: string;
+    };
+    /** MapNode */
+    MapNode: {
+      /** Id */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "metric" | "event" | "feature" | "hypothesis" | "note";
+      /**
+       * Ref
+       * @default
+       */
+      ref?: string;
+      /**
+       * Label
+       * @default
+       */
+      label?: string;
+      /**
+       * X
+       * @default 0
+       */
+      x?: number;
+      /**
+       * Y
+       * @default 0
+       */
+      y?: number;
+      /**
+       * Note
+       * @default
+       */
+      note?: string;
+    };
     /** MeOut */
     MeOut: {
       user: components["schemas"]["UserOut"];
@@ -4267,6 +4419,42 @@ export interface components {
       source_id?: string | null;
       /** Key */
       key: string;
+    };
+    /** MetricMapIn */
+    MetricMapIn: {
+      /** Nodes */
+      nodes: components["schemas"]["MapNode"][];
+      /** Edges */
+      edges: components["schemas"]["MapEdge"][];
+    };
+    /** MetricMapOut */
+    MetricMapOut: {
+      /** Nodes */
+      nodes: components["schemas"]["MapNode"][];
+      /** Edges */
+      edges: components["schemas"]["MapEdge"][];
+      /**
+       * Version
+       * @default 0
+       */
+      version?: number;
+      /**
+       * Updated By
+       * @default
+       */
+      updated_by?: string;
+      /** Updated At */
+      updated_at?: string | null;
+      /**
+       * Can Edit
+       * @default false
+       */
+      can_edit?: boolean;
+      /**
+       * Is Default
+       * @default false
+       */
+      is_default?: boolean;
     };
     /** MetricOut */
     MetricOut: {
@@ -4596,6 +4784,20 @@ export interface components {
     RefreshOut: {
       /** Tables */
       tables: number;
+    };
+    /** ReportOut */
+    ReportOut: {
+      /**
+       * Dashboard Id
+       * Format: uuid
+       */
+      dashboard_id: string;
+      /** Title */
+      title: string;
+      /** Url */
+      url: string;
+      /** Widgets */
+      widgets: number;
     };
     /** ResultColumnOut */
     ResultColumnOut: {
@@ -5301,6 +5503,11 @@ export interface components {
       role: string;
       /** Scope */
       scope: string;
+      /**
+       * Folder
+       * @default
+       */
+      folder?: string;
       /** Widgets */
       widgets: number;
     };
@@ -10753,6 +10960,134 @@ export interface operations {
           "application/json": {
             [key: string]: unknown;
           };
+        };
+      };
+    };
+  };
+  build_report_api_v1_agent_runs__run_id__report_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReportOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_metric_map_api_v1_agent_metric_map_get: {
+    parameters: {
+      query: {
+        project_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MetricMapOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  put_metric_map_api_v1_agent_metric_map_put: {
+    parameters: {
+      query: {
+        project_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MetricMapIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MetricMapOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  metric_map_catalog_api_v1_agent_metric_map_catalog_get: {
+    parameters: {
+      query: {
+        project_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MapCatalogOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

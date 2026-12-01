@@ -29,6 +29,42 @@ export const useAgentFeedback = () =>
       ).data!,
   });
 
+/** D2: turns an answer into an ad hoc BI dashboard (answer, cuts, related metrics from the metric map). */
+export const useBuildReport = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (runId: string) =>
+      (await api.POST("/api/v1/agent/runs/{run_id}/report", { params: { path: { run_id: runId } } })).data!,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["dashboards"] }),
+  });
+};
+
+export const useMetricMap = (projectId: string | null | undefined) =>
+  useQuery({
+    queryKey: ["agent", "metric-map", projectId],
+    enabled: !!projectId,
+    queryFn: async () =>
+      (await api.GET("/api/v1/agent/metric-map", { params: { query: { project_id: projectId! } } })).data!,
+  });
+
+export const useMetricMapCatalog = (projectId: string | null | undefined) =>
+  useQuery({
+    queryKey: ["agent", "metric-map-catalog", projectId],
+    enabled: !!projectId,
+    staleTime: 300_000,
+    queryFn: async () =>
+      (await api.GET("/api/v1/agent/metric-map/catalog", { params: { query: { project_id: projectId! } } })).data!,
+  });
+
+export const useSaveMetricMap = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ projectId, body }: { projectId: string; body: Schemas["MetricMapIn"] }) =>
+      (await api.PUT("/api/v1/agent/metric-map", { params: { query: { project_id: projectId } }, body })).data!,
+    onSuccess: (_d, v) => qc.invalidateQueries({ queryKey: ["agent", "metric-map", v.projectId] }),
+  });
+};
+
 export const useAgentRun = (id: string | null) =>
   useQuery({
     queryKey: ["agent", "run", id],

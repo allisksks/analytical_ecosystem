@@ -5,6 +5,7 @@ import {
   FlaskConical,
   Inbox,
   LayoutDashboard,
+  Network,
   Settings,
   Sigma,
   Sparkles,
@@ -81,6 +82,7 @@ export function useNavGroups(): SideGroup[] {
       label: "nav.groups.data",
       items: [
         ...item(can("semantic:view"), { to: "/data/metrics", label: "nav.metrics", icon: <Sigma size={18} /> }),
+        ...item(can("semantic:view"), { to: "/metric-map", label: "nav.metricMap", icon: <Network size={18} /> }),
         ...item(can("catalog:view"), { to: "/data/catalog", label: "nav.catalog", icon: <Table2 size={18} /> }),
         ...item(can("connectors:view"), { to: "/data/sources", label: "nav.sources", icon: <Database size={18} /> }),
       ],

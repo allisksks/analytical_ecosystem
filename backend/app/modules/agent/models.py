@@ -48,3 +48,22 @@ class AgentRun(Base):
     rating: Mapped[int] = mapped_column(SmallInteger, default=0)  # -1 | 0 | 1
     feedback: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=sql_text("now()"), index=True)
+
+
+class MetricMap(Base):
+    """Map of metrics, events, features and hypotheses of a project, edited by the analytics lead.
+
+    The agent walks it to choose what to add to an ad hoc report (see metric_map.walk)."""
+
+    __tablename__ = "agent_metric_maps"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_id)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), index=True)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), unique=True)
+    nodes: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    edges: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    version: Mapped[int] = mapped_column(SmallInteger, default=1)
+    updated_by: Mapped[str] = mapped_column(String(320), default="")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=sql_text("now()"), onupdate=sql_text("now()")
+    )

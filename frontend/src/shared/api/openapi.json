@@ -7939,6 +7939,206 @@
         ]
       }
     },
+    "/api/v1/agent/runs/{run_id}/report": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Build an ad hoc BI report from an answer",
+        "operationId": "build_report_api_v1_agent_runs__run_id__report_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/metric-map": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Metric map of the project (default if not edited yet)",
+        "operationId": "get_metric_map_api_v1_agent_metric_map_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricMapOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Save the metric map (analytics lead)",
+        "operationId": "put_metric_map_api_v1_agent_metric_map_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetricMapIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricMapOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/metric-map/catalog": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Metrics and events the map can refer to",
+        "operationId": "metric_map_catalog_api_v1_agent_metric_map_catalog_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapCatalogOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inbox": {
       "get": {
         "tags": [
@@ -9163,6 +9363,24 @@
         ],
         "title": "Body_upload_file_api_v1_sources__source_id__files_post"
       },
+      "CatalogItem": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "label"
+        ],
+        "title": "CatalogItem"
+      },
       "ChannelIn": {
         "properties": {
           "name": {
@@ -9614,6 +9832,19 @@
             "title": "Description",
             "default": ""
           },
+          "folder": {
+            "type": "string",
+            "enum": [
+              "",
+              "periodic",
+              "cohort",
+              "monetisation",
+              "version_comparison",
+              "adhoc"
+            ],
+            "title": "Folder",
+            "default": ""
+          },
           "filters": {
             "additionalProperties": true,
             "type": "object",
@@ -9656,6 +9887,11 @@
           "role": {
             "type": "string",
             "title": "Role"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder",
+            "default": ""
           },
           "template_key": {
             "type": "string",
@@ -9758,6 +9994,25 @@
             ],
             "title": "Description"
           },
+          "folder": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "",
+                  "periodic",
+                  "cohort",
+                  "monetisation",
+                  "version_comparison",
+                  "adhoc"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder"
+          },
           "filters": {
             "anyOf": [
               {
@@ -9815,6 +10070,11 @@
           "role": {
             "type": "string",
             "title": "Role"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder",
+            "default": ""
           },
           "template_key": {
             "type": "string",
@@ -12993,6 +13253,140 @@
         ],
         "title": "LoginIn"
       },
+      "MapCatalogOut": {
+        "properties": {
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogItem"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogItem"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "relations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Relations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metrics",
+          "events",
+          "relations"
+        ],
+        "title": "MapCatalogOut"
+      },
+      "MapEdge": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "default": ""
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "drives",
+              "part_of",
+              "leading",
+              "measures",
+              "correlates"
+            ],
+            "title": "Relation",
+            "default": "drives"
+          },
+          "sign": {
+            "type": "string",
+            "enum": [
+              "+",
+              "-",
+              "?"
+            ],
+            "title": "Sign",
+            "default": "?"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "target"
+        ],
+        "title": "MapEdge"
+      },
+      "MapNode": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "metric",
+              "event",
+              "feature",
+              "hypothesis",
+              "note"
+            ],
+            "title": "Kind"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "default": ""
+          },
+          "x": {
+            "type": "number",
+            "title": "X",
+            "default": 0
+          },
+          "y": {
+            "type": "number",
+            "title": "Y",
+            "default": 0
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind"
+        ],
+        "title": "MapNode"
+      },
       "MeOut": {
         "properties": {
           "user": {
@@ -13234,6 +13628,90 @@
           "key"
         ],
         "title": "MetricIn"
+      },
+      "MetricMapIn": {
+        "properties": {
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/MapNode"
+            },
+            "type": "array",
+            "maxItems": 300,
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/MapEdge"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Edges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nodes",
+          "edges"
+        ],
+        "title": "MetricMapIn"
+      },
+      "MetricMapOut": {
+        "properties": {
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/MapNode"
+            },
+            "type": "array",
+            "maxItems": 300,
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/MapEdge"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Edges"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "default": 0
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By",
+            "default": ""
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit",
+            "default": false
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "nodes",
+          "edges"
+        ],
+        "title": "MetricMapOut"
       },
       "MetricOut": {
         "properties": {
@@ -14120,6 +14598,35 @@
           "tables"
         ],
         "title": "RefreshOut"
+      },
+      "ReportOut": {
+        "properties": {
+          "dashboard_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dashboard Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "widgets": {
+            "type": "integer",
+            "title": "Widgets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dashboard_id",
+          "title",
+          "url",
+          "widgets"
+        ],
+        "title": "ReportOut"
       },
       "ResultColumnOut": {
         "properties": {
@@ -16012,6 +16519,11 @@
           "scope": {
             "type": "string",
             "title": "Scope"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder",
+            "default": ""
           },
           "widgets": {
             "type": "integer",

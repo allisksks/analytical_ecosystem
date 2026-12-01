@@ -5,6 +5,7 @@ import {
   ChevronRight,
   CircleHelp,
   Database,
+  LayoutDashboard,
   RotateCcw,
   Send,
   ShieldAlert,
@@ -34,7 +35,7 @@ import {
 import { ResultTable } from "../../shared/ui";
 import { useProject } from "../projects/ProjectProvider";
 import { chartData } from "./chart";
-import { useAgentAsk, useAgentFeedback, useAgentStatus, type AgentReply } from "./api";
+import { useAgentAsk, useAgentFeedback, useAgentStatus, useBuildReport, type AgentReply } from "./api";
 import s from "./agent.module.css";
 
 interface Turn {
@@ -67,6 +68,30 @@ function AnswerChart({ reply }: { reply: AgentReply }) {
     <div className={s.chart}>
       <EChart build={build} height={240} label={t("agent.chart")} />
     </div>
+  );
+}
+
+/** «Собрать отчёт в BI»: the answer becomes an ad hoc dashboard; the link opens it in BI. */
+function ReportButton({ runId }: { runId: string }) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const build = useBuildReport();
+  if (build.data)
+    return (
+      <Link to={build.data.url} className={s.reportLink}>
+        <LayoutDashboard size={14} aria-hidden /> {t("agent.reportOpen", { n: build.data.widgets })}
+      </Link>
+    );
+  return (
+    <Button
+      size="sm"
+      icon={<LayoutDashboard size={14} />}
+      loading={build.isPending}
+      title={t("agent.reportHint")}
+      onClick={() => build.mutate(runId, { onError: (e) => toast.error(e.message) })}
+    >
+      {build.isPending ? t("agent.reportBuilding") : t("agent.report")}
+    </Button>
   );
 }
 
@@ -169,6 +194,7 @@ function Reply({ turn, onOption, onRate }: { turn: Turn; onOption: (o: string) =
       </details>
 
       <div className={s.footer}>
+        {r.outcome === "answer" && <ReportButton runId={r.run_id} />}
         {r.kb_item_id && (
           <Link to={`/kb/${r.kb_item_id}`} className={s.kb}>
             <BookOpen size={14} aria-hidden /> {t("agent.savedToKb")}

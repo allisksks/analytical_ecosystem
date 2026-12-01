@@ -52,6 +52,9 @@ class DuckDBData:
     async def validate(self, sql: str) -> str:
         return self._to_duck(sql)
 
+    async def source_sql(self, sql: str) -> tuple[str, str]:
+        return "offline", self._to_duck(sql)
+
     async def run(self, sql: str, *, limit: int = 5000, probe: bool = False) -> QueryResult:
         duck = self._to_duck(sql)
         started = time.perf_counter()

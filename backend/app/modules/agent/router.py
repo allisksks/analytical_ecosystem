@@ -8,10 +8,10 @@ from typing import Any
 from fastapi import APIRouter, Query
 from sqlalchemy import select
 
-from app.core.errors import NotFoundError, PermissionDenied
-from app.modules.agent import engine, platform
+from app.core.errors import NotFoundError, PermissionDenied, ValidationFailed
+from app.modules.agent import engine, metric_map, platform, report
 from app.modules.agent.knowledge import load_pack
-from app.modules.agent.models import AgentRun
+from app.modules.agent.models import AgentRun, MetricMap
 from app.modules.agent.passport import passport
 from app.modules.agent.schemas import (
     AgentAskIn,
@@ -20,14 +20,22 @@ from app.modules.agent.schemas import (
     AgentRunDetailOut,
     AgentRunOut,
     AgentStatusOut,
+    CatalogItem,
     EscalationUpdateIn,
+    MapCatalogOut,
+    MetricMapIn,
+    MetricMapOut,
+    ReportOut,
 )
 from app.modules.agent.skills import SKILLS
 from app.modules.ai.gateway import get_gateway
 from app.modules.audit.service import record
+from app.modules.bi import service as bi_service
+from app.modules.ems.models import Event
 from app.modules.iam.deps import DB, CurrentPrincipal
 from app.modules.iam.permissions import P
 from app.modules.query.service import load_project
+from app.modules.semantic.models import Metric
 
 router = APIRouter(prefix="/agent", tags=["agent"])
 
@@ -73,6 +81,14 @@ async def _run(db: DB, principal: CurrentPrincipal, run_id: uuid.UUID) -> AgentR
     if run is None or run.org_id != principal.org_id:
         raise NotFoundError("Запуск агента не найден")
     own = run.user_id == principal.id
+    # a channel service token (Slack via n8n) asks on behalf of chat users: it may act on the runs it created,
+    # which have no platform user, and only inside its own project
+    own = own or (
+        principal.kind == "token"
+        and run.user_id is None
+        and run.channel != "web"
+        and principal.can(P.KB_ASK, run.project_id)
+    )
     if not own and not principal.can(P.AI_SQL, run.project_id):
         raise PermissionDenied("Запуск агента доступен автору вопроса и аналитикам проекта")
     return run
@@ -159,3 +175,114 @@ async def suggestions(principal: CurrentPrincipal, db: DB, project_id: uuid.UUID
 @router.get("/passport", summary="Agent passport: skills, rules, templates, autonomy policy")
 async def get_passport(principal: CurrentPrincipal) -> dict[str, Any]:
     return passport()
+
+
+# ------------------------------------------------------------------ ad hoc report in BI (D2, E5)
+@router.post("/runs/{run_id}/report", response_model=ReportOut, summary="Build an ad hoc BI report from an answer")
+async def build_report(run_id: uuid.UUID, principal: CurrentPrincipal, db: DB) -> ReportOut:
+    run = await _run(db, principal, run_id)
+    if run.outcome != "answer" or run.project_id is None:
+        raise ValidationFailed("Отчёт собирается только по ответу агента")
+    project = await load_project(db, principal, run.project_id)
+    assert project is not None
+    if not bi_service.can_create(principal, project.id):
+        raise PermissionDenied("Нет прав на создание дашбордов в проекте")
+    dash = await report.create_report(db, principal, project, run, platform.PlatformData(db, principal, project))
+    await record(
+        db,
+        "agent.report",
+        principal=principal,
+        resource_type="dashboard",
+        resource_id=dash.id,
+        project_id=project.id,
+        details={"run_id": str(run.id), "widgets": len(dash.widgets)},
+    )
+    await db.commit()
+    return ReportOut(dashboard_id=dash.id, title=dash.title, url=f"/bi?d={dash.id}", widgets=len(dash.widgets))
+
+
+# ------------------------------------------------------------------ metric map (edited by the analytics lead)
+async def _map_row(db: DB, principal: CurrentPrincipal, project_id: uuid.UUID) -> MetricMap | None:
+    return (
+        await db.execute(
+            select(MetricMap).where(MetricMap.org_id == principal.org_id, MetricMap.project_id == project_id)
+        )
+    ).scalar_one_or_none()
+
+
+@router.get("/metric-map", response_model=MetricMapOut, summary="Metric map of the project (default if not edited yet)")
+async def get_metric_map(principal: CurrentPrincipal, db: DB, project_id: uuid.UUID) -> MetricMapOut:
+    await load_project(db, principal, project_id)
+    can_edit = principal.can(P.SEMANTIC_EDIT, project_id)
+    row = await _map_row(db, principal, project_id)
+    if row is None:
+        doc = metric_map.validate(metric_map.default_map())
+        return MetricMapOut(**doc, can_edit=can_edit, is_default=True)
+    return MetricMapOut(
+        nodes=row.nodes,
+        edges=row.edges,
+        version=row.version,
+        updated_by=row.updated_by,
+        updated_at=row.updated_at,
+        can_edit=can_edit,
+    )
+
+
+@router.put("/metric-map", response_model=MetricMapOut, summary="Save the metric map (analytics lead)")
+async def put_metric_map(body: MetricMapIn, principal: CurrentPrincipal, db: DB, project_id: uuid.UUID) -> MetricMapOut:
+    await load_project(db, principal, project_id)
+    if not principal.can(P.SEMANTIC_EDIT, project_id):
+        raise PermissionDenied("Карту метрик правит лид аналитики", details={"permission": P.SEMANTIC_EDIT})
+    keys = {k for (k,) in (await db.execute(select(Metric.key).where(Metric.org_id == principal.org_id))).all()}
+    try:
+        doc = metric_map.validate(body.model_dump(), keys or None)
+    except metric_map.MapError as exc:
+        raise ValidationFailed(str(exc)) from exc
+    row = await _map_row(db, principal, project_id)
+    if row is None:
+        row = MetricMap(org_id=principal.org_id, project_id=project_id, version=0)
+        db.add(row)
+    row.nodes, row.edges = doc["nodes"], doc["edges"]
+    row.version = (row.version or 0) + 1
+    row.updated_by = principal.label
+    await db.flush()
+    await record(
+        db,
+        "agent.metric_map",
+        principal=principal,
+        resource_type="metric_map",
+        resource_id=row.id,
+        project_id=project_id,
+        details={"nodes": len(doc["nodes"]), "edges": len(doc["edges"]), "version": row.version},
+    )
+    await db.commit()
+    await db.refresh(row)
+    return MetricMapOut(
+        nodes=row.nodes,
+        edges=row.edges,
+        version=row.version,
+        updated_by=row.updated_by,
+        updated_at=row.updated_at,
+        can_edit=True,
+    )
+
+
+@router.get("/metric-map/catalog", response_model=MapCatalogOut, summary="Metrics and events the map can refer to")
+async def metric_map_catalog(principal: CurrentPrincipal, db: DB, project_id: uuid.UUID) -> MapCatalogOut:
+    await load_project(db, principal, project_id)
+    metrics = (
+        await db.execute(select(Metric.key, Metric.name).where(Metric.org_id == principal.org_id).order_by(Metric.key))
+    ).all()
+    events = (
+        await db.execute(
+            select(Event.name, Event.description).where(Event.project_id == project_id).order_by(Event.name)
+        )
+    ).all()
+    items = [CatalogItem(ref=k, label=n) for k, n in metrics] or [
+        CatalogItem(ref=m.key, label=m.name) for m in load_pack().metrics.values()
+    ]
+    return MapCatalogOut(
+        metrics=items,
+        events=[CatalogItem(ref=n, label=n) for n, _ in events],
+        relations=metric_map.RELATIONS,
+    )

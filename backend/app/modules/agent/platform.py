@@ -73,6 +73,11 @@ class PlatformData:
         dialect = (await pool.get(src)).dialect
         return src, sqlglot.transpile(sql, read="postgres", write=dialect)[0]
 
+    async def source_sql(self, sql: str) -> tuple[str, str]:
+        """(source id, SQL in the source dialect) — for SQL blocks of BI reports."""
+        src, native = await self._source(sql)
+        return str(src.id), native
+
     async def validate(self, sql: str) -> str:
         src, native = await self._source(sql)
         try:
