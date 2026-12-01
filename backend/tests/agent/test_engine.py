@@ -213,11 +213,11 @@ def test_numbers_of() -> None:
     assert numbers_of("DAU 1 234, retention 17.6% и $0.47") == {"1234", "17.6", "0.47"}
 
 
-async def test_publish_for_telegram(agent_data: Path) -> None:
+async def test_publish_for_slack(agent_data: Path) -> None:
     agent, _ = make(agent_data)
-    r = await agent.ask(Context("Какой у нас retention?", channel="telegram"))
-    msg = publish(r, "telegram")
-    assert "Варианты: D1, D7, D30" in msg and "Почему так" in msg
+    r = await agent.ask(Context("Какой у нас retention?", channel="slack"))
+    msg = publish(r, "slack")
+    assert "Варианты: D1, D7, D30" in msg and "*Почему так:*" in msg
 
 
 def test_pack_templates_have_rules_and_render() -> None:

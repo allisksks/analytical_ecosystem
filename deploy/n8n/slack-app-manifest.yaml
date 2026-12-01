@@ -1,0 +1,31 @@
+# Slack app of the agent: api.slack.com/apps → Create New App → From an app manifest → paste this file.
+# Replace PUBLIC_HOST with the value from .env (e.g. 203-0-113-10.sslip.io) before pasting.
+display_information:
+  name: ИИ-агент аналитики
+  description: Отвечает на вопросы к данным игры, сложные передаёт аналитику
+  background_color: "#2a6be0"
+features:
+  bot_user:
+    display_name: analytics-agent
+    always_online: true
+  app_home:
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read   # вопросы через @analytics-agent в канале аналитики
+      - chat:write          # ответы в ветке и карточки эскалаций
+      - im:history          # вопросы в личных сообщениях
+settings:
+  event_subscriptions:
+    request_url: https://n8n.PUBLIC_HOST/webhook/agent-slack-events
+    bot_events:
+      - app_mention
+      - message.im
+  interactivity:
+    is_enabled: true
+    request_url: https://n8n.PUBLIC_HOST/webhook/agent-slack-actions
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

@@ -251,3 +251,20 @@
   flex-direction: row;
   align-items: center;
 }
+.tabsWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5, 24px);
+  margin-top: var(--space-2);
+}
+.tabsWrapCompact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.intro {
+  margin: 0 0 var(--space-4);
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  max-width: 70ch;
+}

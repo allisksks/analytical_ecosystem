@@ -2246,7 +2246,7 @@ export interface components {
        * @default web
        * @enum {string}
        */
-      channel?: "web" | "telegram" | "api";
+      channel?: "web" | "slack" | "api";
       /**
        * Role
        * @default

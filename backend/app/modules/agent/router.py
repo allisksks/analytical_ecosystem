@@ -1,4 +1,4 @@
-"""Agent API: one entry point for every channel (web chat, Telegram through n8n, scripts)."""
+"""Agent API: one entry point for every channel (web chat, Slack through n8n, scripts)."""
 
 from __future__ import annotations
 

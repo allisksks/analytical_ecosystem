@@ -6,6 +6,7 @@ import { useCan } from "../auth/AuthProvider";
 import { AssistantChat } from "../ai/AssistantChat";
 import { useProject } from "../projects/ProjectProvider";
 import { AgentChat } from "./AgentChat";
+import s from "./agent.module.css";
 import { EscalationsPanel } from "./EscalationsPanel";
 
 export type AssistantTab = "agent" | "kb" | "queue";
@@ -35,7 +36,7 @@ export function AssistantTabs({
       : []),
   ];
   return (
-    <>
+    <div className={compact ? s.tabsWrapCompact : s.tabsWrap}>
       <Tabs items={items} value={tab} onChange={(k) => setTab(k as AssistantTab)} variant="pills" />
       {/* both chats stay mounted so switching tabs keeps the conversation */}
       <div hidden={tab !== "agent"}>
@@ -45,6 +46,6 @@ export function AssistantTabs({
         <AssistantChat compact={compact} request={tab === "kb" ? request : null} />
       </div>
       {tab === "queue" && <EscalationsPanel selected={selectedRun} />}
-    </>
+    </div>
   );
 }

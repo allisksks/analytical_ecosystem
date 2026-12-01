@@ -13,7 +13,7 @@ class AgentAskIn(Schema):
     project_id: uuid.UUID
     question: str = Field(min_length=1, max_length=2000)
     conversation_id: str | None = Field(default=None, max_length=64)
-    channel: Literal["web", "telegram", "api"] = "web"
+    channel: Literal["web", "slack", "api"] = "web"
     role: str = Field(default="", max_length=32)
 
 
@@ -42,7 +42,7 @@ class AgentReplyOut(Schema):
     outcome: Literal["answer", "clarify", "escalate", "refuse"]
     text: str
     reason: str
-    message: str  # ready-to-send text for chat channels (Telegram via n8n)
+    message: str  # ready-to-send text for chat channels (Slack via n8n)
     rules: list[AgentRuleOut] = Field(default_factory=list)
     confidence: float | None = None
     level: str | None = None

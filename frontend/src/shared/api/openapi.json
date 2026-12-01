@@ -8019,7 +8019,7 @@
             "type": "string",
             "enum": [
               "web",
-              "telegram",
+              "slack",
               "api"
             ],
             "title": "Channel",

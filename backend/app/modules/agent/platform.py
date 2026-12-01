@@ -345,7 +345,8 @@ async def insights(db: AsyncSession, principal: Principal, project_id: uuid.UUID
         "days": days,
         "total": total,
         "outcomes": dict(outcomes),
-        "autonomy": round(outcomes.get("answer", 0) / total, 3) if total else None,
+        # closed without an analyst: answered, clarified with the author or refused by policy
+        "autonomy": round(1 - outcomes.get("escalate", 0) / total, 3) if total else None,
         "levels": dict(Counter(r.level for r in runs if r.level)),
         "top_rules": rules.most_common(10),
         "top_escalation_reasons": reasons.most_common(10),

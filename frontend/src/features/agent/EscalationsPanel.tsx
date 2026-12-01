@@ -53,6 +53,7 @@ export function EscalationsPanel({ selected }: { selected?: string | null }) {
       </Card>
 
       <Card title={t("agent.queueTitle")}>
+        <p className={s.intro}>{t("agent.queueIntro")}</p>
         {queue.isLoading && <Skeleton height={80} />}
         {queue.data && queue.data.length === 0 && (
           <EmptyState

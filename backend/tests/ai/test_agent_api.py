@@ -76,14 +76,14 @@ async def test_answer_is_logged_and_saved_to_kb(
 async def test_clarification_continues_in_conversation(
     client: AsyncClient, as_user: H, agent_world: dict[str, Any]
 ) -> None:
-    conv = "tg:12345"
+    conv = "slack:C0ANALYTICS:1733000000.000100"
     first = await client.post(
         "/agent/ask",
         json={
             "project_id": agent_world["alpha"],
             "question": "Какой у нас retention?",
             "conversation_id": conv,
-            "channel": "telegram",
+            "channel": "slack",
         },
         headers=as_user("analyst"),
     )
@@ -95,7 +95,7 @@ async def test_clarification_continues_in_conversation(
             "project_id": agent_world["alpha"],
             "question": "D1 за две недели",
             "conversation_id": conv,
-            "channel": "telegram",
+            "channel": "slack",
         },
         headers=as_user("analyst"),
     )

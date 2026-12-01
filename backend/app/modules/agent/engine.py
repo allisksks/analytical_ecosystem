@@ -1001,12 +1001,13 @@ class Agent:
 @implements("D3")
 def publish(reply: AgentReply, channel: str) -> str:
     """Plain-text message for chat channels; the web chat renders the structured reply itself."""
+    slack = channel == "slack"  # Slack mrkdwn: *bold*, _italic_
     lines = [reply.text]
     if reply.clarify:
         lines += [f"Варианты: {', '.join(c['options'])}" for c in reply.clarify if c.get("options")]
     if reply.echo:
-        lines.append(f"\n{reply.echo}")
-    lines.append(f"\nПочему так: {reply.reason}")
-    if channel == "telegram" and reply.rows and len(reply.rows) > 1:
+        lines.append(f"\n_{reply.echo}_" if slack else f"\n{reply.echo}")
+    lines.append(f"\n{'*Почему так:*' if slack else 'Почему так:'} {reply.reason}")
+    if slack and reply.rows and len(reply.rows) > 1:
         lines.append("Таблица и график — в веб-чате платформы.")
     return "\n".join(lines)
