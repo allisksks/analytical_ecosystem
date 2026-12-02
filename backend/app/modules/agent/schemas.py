@@ -42,7 +42,7 @@ class AgentReplyOut(Schema):
     outcome: Literal["answer", "clarify", "escalate", "refuse"]
     text: str
     reason: str
-    message: str  # ready-to-send text for chat channels (Slack via n8n)
+    message: str  # ready-to-send text for chat channels (n8n)
     rules: list[AgentRuleOut] = Field(default_factory=list)
     confidence: float | None = None
     level: str | None = None

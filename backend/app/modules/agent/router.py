@@ -1,4 +1,4 @@
-"""Agent API: one entry point for every channel (web chat, Slack through n8n, scripts)."""
+"""Agent API: one entry point for every channel (web chat, n8n workflows, scripts)."""
 
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ async def _run(db: DB, principal: CurrentPrincipal, run_id: uuid.UUID) -> AgentR
     if run is None or run.org_id != principal.org_id:
         raise NotFoundError("Запуск агента не найден")
     own = run.user_id == principal.id
-    # a channel service token (Slack via n8n) asks on behalf of chat users: it may act on the runs it created,
+    # a channel service token (n8n) asks on behalf of chat users: it may act on the runs it created,
     # which have no platform user, and only inside its own project
     own = own or (
         principal.kind == "token"

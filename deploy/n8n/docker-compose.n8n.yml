@@ -1,6 +1,8 @@
-# Slack channel of the agent through n8n, with HTTPS from Caddy (Slack sends events only to HTTPS URLs).
+# n8n for the agent: digests, approval links and escalation e-mails, with HTTPS from Caddy (the approval link of the
+# digest e-mail is an n8n webhook, so it needs a public HTTPS address).
 #   docker compose -f docker-compose.yml -f deploy/n8n/docker-compose.n8n.yml --env-file .env up -d
 # PUBLIC_HOST: a DNS name of the VM; with a static IP and no domain use sslip.io, e.g. 203-0-113-10.sslip.io
+# After the first start run: ./deploy/n8n/setup-n8n.sh (creates the SMTP credential, imports and activates the workflows)
 services:
   caddy:
     image: caddy:2.8-alpine
@@ -33,12 +35,12 @@ services:
       PLATFORM_PUBLIC_URL: https://${PUBLIC_HOST}
       PLATFORM_AGENT_TOKEN: ${PLATFORM_AGENT_TOKEN:?service token with kb:ask in the project}
       AGENT_PROJECT_ID: ${AGENT_PROJECT_ID:?project id}
-      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:?xoxb- token of the Slack app}
-      SLACK_SIGNING_SECRET: ${SLACK_SIGNING_SECRET:?signing secret of the Slack app}
-      AGENT_ALLOWED_CHANNELS: ${AGENT_ALLOWED_CHANNELS:-}
-      ANALYST_CHANNEL: ${ANALYST_CHANNEL:?channel id for escalations}
-      ANALYTICS_CHANNEL: ${ANALYTICS_CHANNEL:-${ANALYST_CHANNEL}}  # where the approved monitoring digest goes
-      MONITORING_OWNER: ${MONITORING_OWNER:-}  # Slack user id: the digest draft comes to this person's DM first
+      # e-mail delivery (the SMTP credential itself is created by deploy/n8n/setup-n8n.sh from SMTP_* of .env)
+      MAIL_FROM: ${MAIL_FROM:?sender address of the digests}
+      MONITORING_OWNER_EMAIL: ${MONITORING_OWNER_EMAIL:?who receives the digest draft and approves it}
+      MONITORING_TEAM_EMAILS: ${MONITORING_TEAM_EMAILS:?who receives the approved digest (comma-separated)}
+      ANALYST_EMAILS: ${ANALYST_EMAILS:?who receives escalations of the agent (comma-separated)}
+      MONITORING_LINK_SECRET: ${MONITORING_LINK_SECRET:?random string that signs the approval link}
     volumes: [n8ndata:/home/node/.n8n]
     mem_limit: 512m
 

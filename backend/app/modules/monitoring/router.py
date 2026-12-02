@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from pydantic import Field
 from sqlalchemy import select
 
+from app.core.errors import NotFoundError
 from app.core.schemas import Schema
 from app.modules.iam.deps import DB, CurrentPrincipal
 from app.modules.monitoring import service
@@ -76,7 +77,7 @@ async def latest(principal: CurrentPrincipal, db: DB, project_id: uuid.UUID) -> 
     ).scalar_one_or_none()
 
 
-@router.post("/digest", summary="Run the check and return the digest for Slack (n8n schedule)")
+@router.post("/digest", summary="Run the check and return the digest for the e-mail (n8n schedule)")
 async def digest(
     principal: CurrentPrincipal,
     db: DB,
@@ -90,6 +91,31 @@ async def digest(
     r = await service.run(db, principal, project, trigger=trigger[:16])
     await db.commit()
     return service.digest(r, base_url.rstrip("/"), mode)
+
+
+@router.get("/digest/latest", summary="The digest of the last stored run, without running the check again")
+async def digest_latest(
+    principal: CurrentPrincipal,
+    db: DB,
+    project_id: uuid.UUID,
+    base_url: str = "",
+    mode: Literal["weekly", "daily"] = "weekly",
+) -> dict[str, Any]:
+    """What the approval link of a digest e-mail publishes: exactly the run the owner saw as a draft."""
+    project = await load_project(db, principal, project_id)
+    assert project is not None
+    service.require_view(principal, project)
+    run_ = (
+        await db.execute(
+            select(MonitoringRun)
+            .where(MonitoringRun.org_id == principal.org_id, MonitoringRun.project_id == project_id)
+            .order_by(MonitoringRun.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if run_ is None:
+        raise NotFoundError("Мониторинг ещё не запускался")
+    return service.digest(run_, base_url.rstrip("/"), mode)
 
 
 @router.get("/trends", response_model=list[MonitoringTrendOut], summary="Registry of trends: open, watched and closed")

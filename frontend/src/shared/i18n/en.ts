@@ -727,7 +727,7 @@ export const en: Dictionary = {
     },
     title: "Monitoring",
     subtitle:
-      "Slow effects: every metric next to its 8-week norm, not next to yesterday. The agent and n8n read the signals; the digest goes to Slack after approval.",
+      "Slow effects: every metric next to its 8-week norm, not next to yesterday. The agent and n8n read the signals; the digest goes out by e-mail after approval.",
     run: "Recalculate",
     week: "Week of {week}",
     rule: "Outside the 80% band — watch, two weeks in a row — red",

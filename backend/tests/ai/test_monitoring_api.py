@@ -88,3 +88,25 @@ async def test_daily_checks_in_the_run_and_the_next_day_is_quiet(
     assert d2["silent"] is (not red2)
     weekly = (await client.post("/monitoring/digest", params={"project_id": pid}, headers=as_user("analyst"))).json()
     assert weekly["checks"] and weekly["silent"] is False
+
+
+async def test_latest_digest_does_not_rerun_the_check(
+    client: AsyncClient, world: World, as_user: H, agent_world: dict[str, Any]
+) -> None:
+    pid = agent_world["alpha"]
+    none_yet = await client.get("/monitoring/digest/latest", params={"project_id": pid}, headers=as_user("analyst"))
+    assert none_yet.status_code == 404
+    drafted = (
+        await client.post(
+            "/monitoring/digest", params={"project_id": pid, "mode": "weekly"}, headers=as_user("analyst")
+        )
+    ).json()
+    published = (
+        await client.get(
+            "/monitoring/digest/latest", params={"project_id": pid, "base_url": "https://x"}, headers=as_user("analyst")
+        )
+    ).json()
+    assert published["week"] == drafted["week"] and published["summary"] == drafted["summary"]
+    assert [c["id"] for c in published["checks"]] == [c["id"] for c in drafted["checks"]]
+    runs = (await client.get("/monitoring/latest", params={"project_id": pid}, headers=as_user("analyst"))).json()
+    assert runs["id"]  # the approval link read the stored run; it did not create a new one

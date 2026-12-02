@@ -2304,8 +2304,28 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Run the check and return the digest for Slack (n8n schedule) */
+    /** Run the check and return the digest for the e-mail (n8n schedule) */
     post: operations["digest_api_v1_monitoring_digest_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/monitoring/digest/latest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The digest of the last stored run, without running the check again
+     * @description What the approval link of a digest e-mail publishes: exactly the run the owner saw as a draft.
+     */
+    get: operations["digest_latest_api_v1_monitoring_digest_latest_get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -11339,6 +11359,41 @@ export interface operations {
         project_id: string;
         base_url?: string;
         trigger?: string;
+        mode?: "weekly" | "daily";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  digest_latest_api_v1_monitoring_digest_latest_get: {
+    parameters: {
+      query: {
+        project_id: string;
+        base_url?: string;
         mode?: "weekly" | "daily";
       };
       header?: never;

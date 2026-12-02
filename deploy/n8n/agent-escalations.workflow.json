@@ -1,0 +1,165 @@
+{
+  "name": "ИИ-агент — эскалации аналитику на почту",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "name": "Каждые 15 минут",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "id": "a00"
+    },
+    {
+      "parameters": {},
+      "name": "Запустить вручную",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ],
+      "id": "a01"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.PLATFORM_URL }}/api/v1/agent/escalations",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "project_id",
+              "value": "={{ $env.AGENT_PROJECT_ID }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.PLATFORM_AGENT_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "name": "Очередь эскалаций",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "id": "a02"
+    },
+    {
+      "parameters": {
+        "jsCode": "// New escalations since the previous run (the ids already mailed are remembered between runs).\nconst items = $input.all().map(i => i.json).filter(Boolean);\nconst mem = $getWorkflowStaticData('global');\nconst seen = new Set(mem.seen || []);\nconst fresh = items.filter(r => r.id && r.escalation_status === 'open' && !seen.has(r.id));\nif (!fresh.length) return [];\nmem.seen = [...seen, ...fresh.map(r => r.id)].slice(-500);\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst base = ($env.PLATFORM_PUBLIC_URL || '').replace(/\\/$/, '');\nconst blocks = fresh.map(r => {\n  const e = r.escalation || {};\n  const done = (e.done || []).slice(0, 8).map(x => '› ' + esc(x)).join('<br>');\n  return `<div style=\"border:1px solid #e1e6ef;border-left:4px solid #e0a02a;border-radius:8px;padding:12px 14px;margin:14px 0\">\n    <div style=\"font-weight:700\">${esc(r.question)}</div>\n    <div style=\"margin:6px 0\"><b>Причина:</b> ${esc(e.reason || r.reason)}</div>\n    <div style=\"color:#6b7a99;font-size:13px\">Правила: ${esc((r.rules || []).join(', ') || '—')} · канал: ${esc(r.channel)}</div>\n    ${e.suggested_next_step ? `<div style=\"margin:6px 0\"><b>Предложенный шаг:</b> ${esc(e.suggested_next_step)}</div>` : ''}\n    ${done ? `<div style=\"margin:6px 0;font-size:13px;color:#4a5878\"><b>Что агент уже сделал:</b><br>${done}</div>` : ''}\n    <a href=\"${base}/assistant?run=${r.id}\" style=\"display:inline-block;margin-top:6px;padding:8px 14px;border-radius:8px;background:#2a6be0;color:#fff;text-decoration:none;font-weight:600\">Открыть в очереди аналитика</a>\n  </div>`;\n}).join('');\nconst subject = fresh.length === 1 ? 'Эскалация агента: ' + fresh[0].question.slice(0, 90) : `Эскалации агента: ${fresh.length} новых`;\nreturn [{ json: { subject, html: `<div style=\"font-family:Arial,sans-serif;max-width:680px;color:#1d2433\"><h2 style=\"margin:0 0 4px\">${esc(subject)}</h2><p style=\"color:#6b7a99\">Агент передал эти вопросы аналитику вместе с контекстом — заново расспрашивать заказчика не нужно.</p>${blocks}</div>` } }];"
+      },
+      "name": "Новые эскалации",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "id": "a03"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.MAIL_FROM }}",
+        "toEmail": "={{ $env.ANALYST_EMAILS }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "name": "Письмо аналитикам",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        300
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "SMTP_CREDENTIAL_ID",
+          "name": "SMTP (почта для дайджестов)"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "a04"
+    }
+  ],
+  "connections": {
+    "Каждые 15 минут": {
+      "main": [
+        [
+          {
+            "node": "Очередь эскалаций",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Запустить вручную": {
+      "main": [
+        [
+          {
+            "node": "Очередь эскалаций",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Очередь эскалаций": {
+      "main": [
+        [
+          {
+            "node": "Новые эскалации",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Новые эскалации": {
+      "main": [
+        [
+          {
+            "node": "Письмо аналитикам",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Moscow"
+  },
+  "pinData": {},
+  "meta": {}
+}

@@ -8248,7 +8248,7 @@
         "tags": [
           "monitoring"
         ],
-        "summary": "Run the check and return the digest for Slack (n8n schedule)",
+        "summary": "Run the check and return the digest for the e-mail (n8n schedule)",
         "operationId": "digest_api_v1_monitoring_digest_post",
         "security": [
           {
@@ -8310,6 +8310,81 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Digest Api V1 Monitoring Digest Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/monitoring/digest/latest": {
+      "get": {
+        "tags": [
+          "monitoring"
+        ],
+        "summary": "The digest of the last stored run, without running the check again",
+        "description": "What the approval link of a digest e-mail publishes: exactly the run the owner saw as a draft.",
+        "operationId": "digest_latest_api_v1_monitoring_digest_latest_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "base_url",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Base Url"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "weekly",
+                "daily"
+              ],
+              "type": "string",
+              "default": "weekly",
+              "title": "Mode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Digest Latest Api V1 Monitoring Digest Latest Get"
                 }
               }
             }

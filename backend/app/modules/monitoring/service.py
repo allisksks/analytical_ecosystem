@@ -27,7 +27,7 @@ def require_view(principal: Principal, project: Project) -> None:
 
 
 def require_decide(principal: Principal, project_id: uuid.UUID | None) -> None:
-    """Analysts decide on trends; a channel service token (Slack buttons via n8n) acts for the person who pressed."""
+    """Analysts decide on trends; a channel service token (a chat button or a link via n8n) acts for the person who pressed."""
     if principal.can(P.AI_SQL, project_id):
         return
     if principal.kind == "token" and principal.can(P.KB_ASK, project_id):
