@@ -8285,6 +8285,20 @@
               "default": "schedule",
               "title": "Trigger"
             }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "weekly",
+                "daily"
+              ],
+              "type": "string",
+              "default": "weekly",
+              "title": "Mode"
+            }
           }
         ],
         "responses": {
@@ -14519,6 +14533,14 @@
             },
             "type": "array",
             "title": "Signals"
+          },
+          "checks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Checks"
           },
           "created_at": {
             "type": "string",

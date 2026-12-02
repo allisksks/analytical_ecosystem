@@ -25,6 +25,7 @@ class MonitoringRunOut(Schema):
     trigger: str
     summary: dict[str, int]
     signals: list[dict[str, Any]]
+    checks: list[dict[str, Any]] = Field(default_factory=list)
     created_at: datetime
 
 
@@ -77,13 +78,18 @@ async def latest(principal: CurrentPrincipal, db: DB, project_id: uuid.UUID) -> 
 
 @router.post("/digest", summary="Run the check and return the digest for Slack (n8n schedule)")
 async def digest(
-    principal: CurrentPrincipal, db: DB, project_id: uuid.UUID, base_url: str = "", trigger: str = "schedule"
+    principal: CurrentPrincipal,
+    db: DB,
+    project_id: uuid.UUID,
+    base_url: str = "",
+    trigger: str = "schedule",
+    mode: Literal["weekly", "daily"] = "weekly",
 ) -> dict[str, Any]:
     project = await load_project(db, principal, project_id)
     assert project is not None
     r = await service.run(db, principal, project, trigger=trigger[:16])
     await db.commit()
-    return service.digest(r, base_url.rstrip("/"))
+    return service.digest(r, base_url.rstrip("/"), mode)
 
 
 @router.get("/trends", response_model=list[MonitoringTrendOut], summary="Registry of trends: open, watched and closed")

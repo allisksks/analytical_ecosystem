@@ -1,13 +1,15 @@
 import clsx from "clsx";
 import { ArrowDownRight, ArrowUpRight, Check, Eye, Folder, RefreshCw, Sun } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { PageBody } from "../../layout/AppShell";
 import { useI18n, type TKey } from "../../shared/i18n";
-import { Badge, Button, Card, EmptyState, PageHeader, PageSpinner, useToast, type Tone } from "../../shared/ui";
+import { Badge, Button, Card, EmptyState, PageHeader, PageSpinner, Tabs, useToast, type Tone } from "../../shared/ui";
 import { useCan } from "../auth/AuthProvider";
 import { useDashboards } from "../bi/api";
 import { useProject } from "../projects/ProjectProvider";
-import { useDecideTrend, useLatestRun, useRunMonitoring, type Signal } from "./api";
+import { ChecksView } from "./ChecksView";
+import { useDecideTrend, useLatestRun, useRunMonitoring, type CheckResult, type Signal } from "./api";
 import s from "./monitoring.module.css";
 
 const STATUS_TONE: Record<Signal["status"], Tone> = { red: "neg", watch: "warn", ok: "pos", no_data: "neutral" };
@@ -140,6 +142,7 @@ export function MonitoringPage() {
   const boards = useDashboards(project?.id ?? null);
   const monitoringBoards = (boards.data ?? []).filter((d) => d.folder === "monitoring");
   const canDecide = can("ai:sql", project?.id);
+  const [tab, setTab] = useState<"slow" | CheckResult["id"]>("slow");
 
   if (!project) return <PageSpinner />;
   const run = latest.data;
@@ -187,46 +190,67 @@ export function MonitoringPage() {
           </Card>
         ) : (
           <>
-            <div className={s.summary}>
-              <span>{t("monitoring.week", { week: run.week })}</span>
-              <Badge tone="neg">
-                {t("monitoring.status.red")}: {run.summary.red ?? 0}
-              </Badge>
-              <Badge tone="warn">
-                {t("monitoring.status.watch")}: {run.summary.watch ?? 0}
-              </Badge>
-              <Badge tone="pos">
-                {t("monitoring.status.ok")}: {run.summary.ok ?? 0}
-              </Badge>
-              <span className="muted">{t("monitoring.rule")}</span>
-            </div>
-            <Card title={t("monitoring.worse", { n: worse.length })}>
-              {worse.length === 0 ? (
-                <p className="muted">{t("monitoring.nothing")}</p>
-              ) : (
-                <div className={s.list}>
-                  {worse.map((x) => (
-                    <SignalCard key={x.metric} sig={x} canDecide={canDecide} projectId={project.id} />
-                  ))}
+            <Tabs
+              variant="pills"
+              value={tab}
+              onChange={(k) => setTab(k as typeof tab)}
+              items={[
+                { key: "slow" as const, label: t("monitoring.tabs.slow"), count: worse.length || undefined },
+                ...((run.checks ?? []) as unknown as CheckResult[]).map((c) => ({
+                  key: c.id,
+                  label: t(`monitoring.tabs.${c.id}` as TKey),
+                  count: c.findings.length || undefined,
+                })),
+              ]}
+            />
+            {tab === "slow" ? (
+              <>
+                <div className={s.summary}>
+                  <span>{t("monitoring.week", { week: run.week })}</span>
+                  <Badge tone="neg">
+                    {t("monitoring.status.red")}: {run.summary.red ?? 0}
+                  </Badge>
+                  <Badge tone="warn">
+                    {t("monitoring.status.watch")}: {run.summary.watch ?? 0}
+                  </Badge>
+                  <Badge tone="pos">
+                    {t("monitoring.status.ok")}: {run.summary.ok ?? 0}
+                  </Badge>
+                  <span className="muted">{t("monitoring.rule")}</span>
                 </div>
-              )}
-            </Card>
-            <Card title={t("monitoring.better", { n: better.length })}>
-              <div className={s.list}>
-                {better.map((x) => (
-                  <SignalCard key={x.metric} sig={x} canDecide={canDecide} projectId={project.id} />
-                ))}
-              </div>
-            </Card>
-            <Card title={t("monitoring.calm", { n: calm.length })}>
-              <div className={s.calm}>
-                {calm.map((x) => (
-                  <span key={x.metric} className={s.calmItem} title={t(`monitoring.status.${x.status}` as TKey)}>
-                    {x.label} <b>{fmtValue(x.metric, x.fact)}</b> <span className="muted">{pct(x.deviation)}</span>
-                  </span>
-                ))}
-              </div>
-            </Card>
+                <Card title={t("monitoring.worse", { n: worse.length })}>
+                  {worse.length === 0 ? (
+                    <p className="muted">{t("monitoring.nothing")}</p>
+                  ) : (
+                    <div className={s.list}>
+                      {worse.map((x) => (
+                        <SignalCard key={x.metric} sig={x} canDecide={canDecide} projectId={project.id} />
+                      ))}
+                    </div>
+                  )}
+                </Card>
+                <Card title={t("monitoring.better", { n: better.length })}>
+                  <div className={s.list}>
+                    {better.map((x) => (
+                      <SignalCard key={x.metric} sig={x} canDecide={canDecide} projectId={project.id} />
+                    ))}
+                  </div>
+                </Card>
+                <Card title={t("monitoring.calm", { n: calm.length })}>
+                  <div className={s.calm}>
+                    {calm.map((x) => (
+                      <span key={x.metric} className={s.calmItem} title={t(`monitoring.status.${x.status}` as TKey)}>
+                        {x.label} <b>{fmtValue(x.metric, x.fact)}</b> <span className="muted">{pct(x.deviation)}</span>
+                      </span>
+                    ))}
+                  </div>
+                </Card>
+              </>
+            ) : (
+              ((run.checks ?? []) as unknown as CheckResult[])
+                .filter((c) => c.id === tab)
+                .map((c) => <ChecksView key={c.id} check={c} />)
+            )}
           </>
         )}
       </div>

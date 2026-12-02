@@ -16,6 +16,7 @@ from app.modules.audit.service import record
 from app.modules.iam.models import Project
 from app.modules.iam.permissions import P
 from app.modules.iam.policy import Principal
+from app.modules.monitoring import checks as daily_checks
 from app.modules.monitoring.models import RESOLUTIONS, MonitoringRun, MonitoringTrend
 from app.modules.monitoring.signals import Monitor, Signal, summary
 
@@ -86,16 +87,32 @@ async def run(
     db: AsyncSession, principal: Principal, project: Project, *, trigger: str = "manual", today: date | None = None
 ) -> MonitoringRun:
     require_view(principal, project)
-    monitor = Monitor(PlatformData(db, principal, project), await load_map(db, principal, project), today=today)
+    data = PlatformData(db, principal, project)
+    monitor = Monitor(data, await load_map(db, principal, project), today=today)
     signals = await monitor.run()
     await _apply_registry(db, principal, project, signals)
+    results = await daily_checks.run_checks(data, today)
+    previous = (
+        await db.execute(
+            select(MonitoringRun.checks)
+            .where(MonitoringRun.org_id == principal.org_id, MonitoringRun.project_id == project.id)
+            .order_by(MonitoringRun.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    known = daily_checks.finding_keys(previous or [])
+    for res in results:
+        for f in res.findings:
+            f.new = f.key not in known  # a problem seen in the previous run is "still going", not news
+    checks_out = [res.as_dict() for res in results]
     r = MonitoringRun(
         org_id=principal.org_id,
         project_id=project.id,
         week=monitor.week,
         trigger=trigger,
-        summary=summary(signals),
+        summary={**summary(signals), **_check_summary(checks_out)},
         signals=[s.as_dict() for s in signals],
+        checks=checks_out,
     )
     db.add(r)
     await db.flush()
@@ -135,13 +152,38 @@ async def decide(
     return t
 
 
-def digest(run: MonitoringRun, base_url: str = "") -> dict[str, Any]:
-    """What n8n posts: worsened and improved signals separately, closed trends excluded."""
+def _check_summary(checks: list[dict[str, Any]]) -> dict[str, int]:
+    return {
+        "check_red": sum(1 for c in checks if c["status"] == "red"),
+        "check_yellow": sum(1 for c in checks if c["status"] == "yellow"),
+        "check_no_data": sum(1 for c in checks if c["status"] == "no_data"),
+    }
+
+
+def alerts_of(checks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What a daily message carries: every red finding and every new yellow one. A yellow that is still going from
+    the previous run is not repeated every morning."""
+    out = []
+    for c in checks:
+        for f in c["findings"]:
+            if f["level"] == "red" or f.get("new"):
+                out.append({**f, "check_title": c["title"]})
+    return sorted(out, key=lambda f: f["level"] != "red")
+
+
+def digest(run: MonitoringRun, base_url: str = "", mode: str = "weekly") -> dict[str, Any]:
+    """What n8n posts. weekly: slow-effect signals (worsened / improved) plus every check; daily: only the alerts of
+    the daily checks, and ``silent`` is true when there is nothing to say (the workflow then posts nothing)."""
     sigs = [s for s in run.signals if s["status"] in ("red", "watch") and not s.get("suppressed")]
+    alerts = alerts_of(run.checks or [])
     return {
         "week": run.week.isoformat(),
+        "mode": mode,
         "summary": run.summary,
         "worse": [s for s in sigs if s["bad"]],
         "better": [s for s in sigs if not s["bad"]],
+        "checks": run.checks or [],
+        "alerts": alerts,
+        "silent": mode == "daily" and not alerts,
         "link": f"{base_url}/monitoring" if base_url else "/monitoring",
     }

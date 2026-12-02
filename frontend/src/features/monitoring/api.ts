@@ -5,6 +5,34 @@ import type { Schemas } from "../../shared/api/types";
 export type MonitoringRun = Schemas["MonitoringRunOut"];
 export type Trend = Schemas["MonitoringTrendOut"];
 
+/** A finding of a daily check (see backend monitoring/checks.py). */
+export interface Finding {
+  check: string;
+  key: string;
+  level: "yellow" | "red";
+  title: string;
+  segment: string;
+  metric: string;
+  day: string | null;
+  value: number | null;
+  baseline: number | null;
+  deviation: number | null;
+  detail: string;
+  new: boolean;
+}
+
+export interface CheckResult {
+  id: "ua_cohorts" | "data_flow" | "matchmaking";
+  title: string;
+  cadence: string;
+  rules: string[];
+  status: "ok" | "yellow" | "red" | "no_data";
+  findings: Finding[];
+  measured: Record<string, unknown>[];
+  notes: string[];
+  error: string;
+}
+
 /** One row of the signal contract (see backend monitoring/signals.py). */
 export interface Signal {
   metric: string;

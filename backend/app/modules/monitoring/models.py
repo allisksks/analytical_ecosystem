@@ -27,6 +27,8 @@ class MonitoringRun(Base):
     trigger: Mapped[str] = mapped_column(String(16), default="manual")  # manual | schedule | api
     summary: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     signals: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    # daily checks (UA cohorts, payments and data flow, matchmaking): findings, what was measured, notes
+    checks: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=sql_text("now()"), index=True)
 
 

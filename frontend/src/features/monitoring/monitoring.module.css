@@ -131,3 +131,35 @@
 .dotBad {
   fill: var(--neg-text);
 }
+.quiet {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--pos-bg);
+  color: var(--pos-text);
+  font-weight: 600;
+}
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+.rules {
+  font-size: var(--fs-sm);
+}
+.rules summary {
+  cursor: pointer;
+  color: var(--ink-2);
+  padding: 4px 0;
+}
+.rules ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

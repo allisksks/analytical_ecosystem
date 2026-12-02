@@ -4744,6 +4744,10 @@ export interface components {
       signals: {
         [key: string]: unknown;
       }[];
+      /** Checks */
+      checks?: {
+        [key: string]: unknown;
+      }[];
       /**
        * Created At
        * Format: date-time
@@ -11335,6 +11339,7 @@ export interface operations {
         project_id: string;
         base_url?: string;
         trigger?: string;
+        mode?: "weekly" | "daily";
       };
       header?: never;
       path?: never;

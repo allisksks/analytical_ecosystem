@@ -21,3 +21,13 @@ def agent_data(tmp_path_factory: pytest.TempPathFactory) -> Path:
     out = tmp_path_factory.mktemp("agent-demo")
     generate(out, scale=0.12, days=91, end=date.today() - timedelta(days=1), seed=42)
     return out
+
+
+@pytest.fixture(scope="session")
+def monitor_data(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Bigger demo data for the monitoring checks: channels and cohorts must be large enough to be judged at all."""
+    from scripts.generate_demo_data import generate
+
+    out = tmp_path_factory.mktemp("monitor-demo")
+    generate(out, scale=0.6, days=91, end=date.today() - timedelta(days=1), seed=42)
+    return out

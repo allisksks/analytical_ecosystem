@@ -61,3 +61,30 @@ async def test_product_sees_but_does_not_decide(
         f"/monitoring/trends/{flagged[0]['trend_id']}", json={"status": "watching"}, headers=as_user("prod")
     )
     assert r.status_code == 403
+
+
+async def test_daily_checks_in_the_run_and_the_next_day_is_quiet(
+    client: AsyncClient, world: World, as_user: H, agent_world: dict[str, Any]
+) -> None:
+    pid = agent_world["alpha"]
+    first = (await client.post("/monitoring/run", params={"project_id": pid}, headers=as_user("analyst"))).json()
+    ids = [c["id"] for c in first["checks"]]
+    assert ids == ["ua_cohorts", "data_flow", "matchmaking"]
+    assert all(c["rules"] and c["measured"] for c in first["checks"])  # silence is credible: what was measured is shown
+    assert first["summary"]["check_no_data"] == 0
+
+    # a daily digest: findings of the first run are news, the same findings the next day are "still going"
+    d1 = (
+        await client.post("/monitoring/digest", params={"project_id": pid, "mode": "daily"}, headers=as_user("analyst"))
+    ).json()
+    d2 = (
+        await client.post("/monitoring/digest", params={"project_id": pid, "mode": "daily"}, headers=as_user("analyst"))
+    ).json()
+    assert d1["mode"] == "daily" and d2["mode"] == "daily"
+    red2 = [a for a in d2["alerts"] if a["level"] == "red"]
+    yellow2 = [a for a in d2["alerts"] if a["level"] == "yellow"]
+    assert all(not a["new"] for a in red2)  # reds are repeated every day, but no longer marked as news
+    assert yellow2 == []  # yellows seen in the previous run stay quiet
+    assert d2["silent"] is (not red2)
+    weekly = (await client.post("/monitoring/digest", params={"project_id": pid}, headers=as_user("analyst"))).json()
+    assert weekly["checks"] and weekly["silent"] is False
