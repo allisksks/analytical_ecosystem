@@ -1,0 +1,91 @@
+# Каталог одобренных шаблонов запросов для агента аналитических запросов.
+# Агент сначала ищет по этому индексу (summary, keywords) и открывает только совпавший файл.
+# SQL написан в нейтральном диалекте PostgreSQL, как и голден-сет; сервис запросов транслирует его в диалект источника.
+# Запросы выполняются внутри одного проекта: фильтр по игре добавляют строковые правила проекта.
+# defaults - значения параметров для пробного запуска и для проверки пакета (scripts/check_agent_pack.py).
+dialect: postgres
+templates:
+  - id: cohort_definition
+    file: cohort_definition.sql
+    summary: Когорта установок с атрибутами игрока; основа когортных расчётов
+    keywords: [когорта, установки, новички, installs, cohort]
+    tables: [users]
+    defaults: {cohort_days: 30, maturity_days: 0}
+  - id: retention_day_n
+    file: retention_day_n.sql
+    summary: Retention дня N по когортам установок, точное совпадение дня
+    keywords: [retention, удержание, возвращаемость, R1, R7, R30, D1, D7]
+    tables: [mart_retention]
+    defaults: {cohort_days: 30, retention_day: 7}
+  - id: dau
+    file: dau.sql
+    summary: DAU по дням
+    keywords: [DAU, активные, аудитория, active users]
+    tables: [events]
+    defaults: {days: 14}
+  - id: sessions_per_user
+    file: sessions_per_user.sql
+    summary: Число сессий на активного игрока по дням
+    keywords: [сессии, sessions, частота заходов]
+    tables: [events]
+    defaults: {days: 14}
+  - id: iap_arpu
+    file: iap_arpu.sql
+    summary: Накопительный ARPU от покупок и доля платящих за первые N дней жизни когорты
+    keywords: [ARPU, LTV, выручка, покупки, платящие, IAP, конверсия в платёж]
+    tables: [users, payments]
+    defaults: {cohort_days: 60, lifetime: 7}
+  - id: ad_arpu
+    file: ad_arpu.sql
+    summary: Накопительный рекламный ARPU за первые N дней жизни когорты
+    keywords: [реклама, ad revenue, ARPU, показы, impressions]
+    tables: [users, ad_revenue]
+    defaults: {cohort_days: 60, lifetime: 7}
+  - id: levels_funnel
+    file: levels_funnel.sql
+    summary: Воронка уровней - доля когорты, начавшая и прошедшая каждый уровень
+    keywords: [уровни, воронка, прогресс, levels, funnel, отвал]
+    tables: [users, events]
+    defaults: {cohort_days: 30, lifetime: 7, max_level: 15}
+  - id: tutorial_funnel
+    file: tutorial_funnel.sql
+    summary: Воронка туториала - доля когорты, дошедшая до шага или дальше
+    keywords: [туториал, обучение, FTUE, onboarding, шаги]
+    tables: [users, events]
+    defaults: {cohort_days: 30}
+  - id: ab_srm
+    file: ab_srm.sql
+    summary: Проверка SRM - фактические доли групп эксперимента
+    keywords: [SRM, эксперимент, A/B, доли групп, сплит]
+    tables: [ab_assignments]
+    defaults: {experiment_key: tutorial_v2}
+  - id: ab_retention
+    file: ab_retention.sql
+    summary: Сравнение групп A/B-теста по retention дня N
+    keywords: [эксперимент, A/B, тест, retention, группы]
+    tables: [ab_assignments, users, mart_retention]
+    defaults: {experiment_key: tutorial_v2, retention_day: 7}
+  - id: ab_monetisation
+    file: ab_monetisation.sql
+    summary: Сравнение групп A/B-теста по доле платящих и ARPU
+    keywords: [эксперимент, A/B, тест, цена, платящие, ARPU]
+    tables: [ab_assignments, users, payments]
+    defaults: {experiment_key: starter_pack_price, lifetime: 14}
+  - id: ua_roas
+    file: ua_roas.sql
+    summary: CPI и ROAS 7-го дня по источникам трафика
+    keywords: [закупка, UA, ROAS, CPI, окупаемость, источники, маркетинг]
+    tables: [mart_ua]
+    defaults: {cohort_days: 60}
+  - id: tracking_health
+    file: tracking_health.sql
+    summary: Сверка события покупки с отчётом стора по платформе и версии
+    keywords: [разметка, трекинг, потеря событий, сверка, качество данных]
+    tables: [payments, events]
+    defaults: {days: 30}
+  - id: payments_summary
+    file: payments_summary.sql
+    summary: Покупки, уникальные платящие и выручка NET за период по отчёту стора
+    keywords: [выручка, revenue, платящие, payers, покупки, purchases, заплатили, NET]
+    tables: [payments]
+    defaults: {days: 30, platform: all}

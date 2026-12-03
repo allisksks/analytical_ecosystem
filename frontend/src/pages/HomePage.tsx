@@ -2,6 +2,7 @@ import clsx from "clsx";
 import {
   AlertTriangle,
   BookOpen,
+  Bot,
   CheckCircle2,
   FileText,
   FlaskConical,
@@ -31,6 +32,7 @@ const TASK_ICON: Record<InboxTask["kind"], ReactNode> = {
   experiment_review: <FlaskConical size={18} />,
   experiment_decision: <Gavel size={18} />,
   experiment_ready: <FlaskConical size={18} />,
+  agent_escalation: <Bot size={18} />,
 };
 
 function greeting(hour: number): TKey {

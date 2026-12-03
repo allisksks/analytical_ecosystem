@@ -2039,6 +2039,333 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/agent/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Agent mode: with a model or rules only */
+    get: operations["status_api_v1_agent_status_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/ask": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask the agent a question about the project's data */
+    post: operations["ask_api_v1_agent_ask_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/runs/{run_id}/feedback": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Rate an answer (skill E4) */
+    post: operations["feedback_api_v1_agent_runs__run_id__feedback_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Agent journal: my questions, or all for analysts */
+    get: operations["runs_api_v1_agent_runs_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/runs/{run_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One run with trace, SQL and result */
+    get: operations["run_detail_api_v1_agent_runs__run_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/escalations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Escalation queue of the project (E2) */
+    get: operations["escalations_api_v1_agent_escalations_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/escalations/{run_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take or resolve an escalation */
+    post: operations["update_escalation_api_v1_agent_escalations__run_id__post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/insights": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What to improve: outcomes, rules, escalation reasons (F1) */
+    get: operations["insights_api_v1_agent_insights_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/suggestions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Drafts of new templates and rules (F2) */
+    get: operations["suggestions_api_v1_agent_suggestions_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/passport": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Agent passport: skills, rules, templates, autonomy policy */
+    get: operations["get_passport_api_v1_agent_passport_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/runs/{run_id}/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Build an ad hoc BI report from an answer */
+    post: operations["build_report_api_v1_agent_runs__run_id__report_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/metric-map": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Metric map of the project (default if not edited yet) */
+    get: operations["get_metric_map_api_v1_agent_metric_map_get"];
+    /** Save the metric map (analytics lead) */
+    put: operations["put_metric_map_api_v1_agent_metric_map_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/agent/metric-map/catalog": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Metrics and events the map can refer to */
+    get: operations["metric_map_catalog_api_v1_agent_metric_map_catalog_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/monitoring/run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Run the weekly check now (signals + trend registry) */
+    post: operations["run_api_v1_monitoring_run_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/monitoring/latest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The last stored run of the project */
+    get: operations["latest_api_v1_monitoring_latest_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/monitoring/digest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Run the check and return the digest for the e-mail (n8n schedule) */
+    post: operations["digest_api_v1_monitoring_digest_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/monitoring/digest/latest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The digest of the last stored run, without running the check again
+     * @description What the approval link of a digest e-mail publishes: exactly the run the owner saw as a draft.
+     */
+    get: operations["digest_latest_api_v1_monitoring_digest_latest_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/monitoring/trends": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Registry of trends: open, watched and closed */
+    get: operations["trends_api_v1_monitoring_trends_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/monitoring/trends/{trend_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decide on a trend: watch it or close it */
+    post: operations["decide_api_v1_monitoring_trends__trend_id__post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/inbox": {
     parameters: {
       query?: never;
@@ -2060,6 +2387,267 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AgentAskIn */
+    AgentAskIn: {
+      /**
+       * Project Id
+       * Format: uuid
+       */
+      project_id: string;
+      /** Question */
+      question: string;
+      /** Conversation Id */
+      conversation_id?: string | null;
+      /**
+       * Channel
+       * @default web
+       * @enum {string}
+       */
+      channel?: "web" | "slack" | "api";
+      /**
+       * Role
+       * @default
+       */
+      role?: string;
+    };
+    /** AgentClarifyOut */
+    AgentClarifyOut: {
+      /** Name */
+      name: string;
+      /** Question */
+      question: string;
+      /** Options */
+      options: string[];
+    };
+    /** AgentFeedbackIn */
+    AgentFeedbackIn: {
+      /**
+       * Rating
+       * @enum {integer}
+       */
+      rating: -1 | 0 | 1;
+      /**
+       * Comment
+       * @default
+       */
+      comment?: string;
+    };
+    /** AgentReplyOut */
+    AgentReplyOut: {
+      /**
+       * Run Id
+       * Format: uuid
+       */
+      run_id: string;
+      /** Conversation Id */
+      conversation_id: string;
+      /**
+       * Outcome
+       * @enum {string}
+       */
+      outcome: "answer" | "clarify" | "escalate" | "refuse";
+      /** Text */
+      text: string;
+      /** Reason */
+      reason: string;
+      /** Message */
+      message: string;
+      /** Rules */
+      rules?: components["schemas"]["AgentRuleOut"][];
+      /** Confidence */
+      confidence?: number | null;
+      /** Level */
+      level?: string | null;
+      /**
+       * Echo
+       * @default
+       */
+      echo?: string;
+      /** Sql */
+      sql?: string | null;
+      /** Columns */
+      columns?: string[];
+      /** Rows */
+      rows?: unknown[][];
+      /** Chart */
+      chart?: {
+        [key: string]: unknown;
+      } | null;
+      /** Clarify */
+      clarify?: components["schemas"]["AgentClarifyOut"][];
+      /** Escalation */
+      escalation?: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * Alternative
+       * @default
+       */
+      alternative?: string;
+      /** Notes */
+      notes?: string[];
+      /** Kb Item Id */
+      kb_item_id?: string | null;
+      /** Trace */
+      trace?: components["schemas"]["AgentStepOut"][];
+      /**
+       * Llm Used
+       * @default false
+       */
+      llm_used?: boolean;
+      /**
+       * Degraded
+       * @default false
+       */
+      degraded?: boolean;
+      /** Model */
+      model?: string | null;
+      /**
+       * Elapsed Ms
+       * @default 0
+       */
+      elapsed_ms?: number;
+    };
+    /** AgentRuleOut */
+    AgentRuleOut: {
+      /** Code */
+      code: string;
+      /** Title */
+      title: string;
+    };
+    /** AgentRunDetailOut */
+    AgentRunDetailOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Conversation Id */
+      conversation_id: string;
+      /** Channel */
+      channel: string;
+      /** Role */
+      role: string;
+      /** Question */
+      question: string;
+      /** Outcome */
+      outcome: string;
+      /** Level */
+      level: string;
+      /** Confidence */
+      confidence: number | null;
+      /** Answer */
+      answer: string;
+      /** Reason */
+      reason: string;
+      /** Rules */
+      rules: string[];
+      /** Escalation Status */
+      escalation_status: string;
+      /** Rating */
+      rating: number;
+      /** Feedback */
+      feedback: string;
+      /** Degraded */
+      degraded: boolean;
+      /** Elapsed Ms */
+      elapsed_ms: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Sql */
+      sql: string;
+      /** Reply */
+      reply: {
+        [key: string]: unknown;
+      };
+      /** Escalation */
+      escalation: {
+        [key: string]: unknown;
+      } | null;
+    };
+    /** AgentRunOut */
+    AgentRunOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Conversation Id */
+      conversation_id: string;
+      /** Channel */
+      channel: string;
+      /** Role */
+      role: string;
+      /** Question */
+      question: string;
+      /** Outcome */
+      outcome: string;
+      /** Level */
+      level: string;
+      /** Confidence */
+      confidence: number | null;
+      /** Answer */
+      answer: string;
+      /** Reason */
+      reason: string;
+      /** Rules */
+      rules: string[];
+      /** Escalation Status */
+      escalation_status: string;
+      /** Rating */
+      rating: number;
+      /** Feedback */
+      feedback: string;
+      /** Degraded */
+      degraded: boolean;
+      /** Elapsed Ms */
+      elapsed_ms: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /** AgentStatusOut */
+    AgentStatusOut: {
+      /** Llm Enabled */
+      llm_enabled: boolean;
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "full" | "rules";
+      /** Model */
+      model: string | null;
+      /** Threshold */
+      threshold: number;
+      /** Skills */
+      skills: number;
+      /** Templates */
+      templates: number;
+    };
+    /** AgentStepOut */
+    AgentStepOut: {
+      /** Skill */
+      skill: string;
+      /** Name */
+      name: string;
+      /** Status */
+      status: string;
+      /**
+       * Detail
+       * @default
+       */
+      detail?: string;
+      /**
+       * Ms
+       * @default 0
+       */
+      ms?: number;
+    };
     /** AiStatus */
     AiStatus: {
       /** Enabled */
@@ -2285,6 +2873,13 @@ export interface components {
       /** File */
       file: string;
     };
+    /** CatalogItem */
+    CatalogItem: {
+      /** Ref */
+      ref: string;
+      /** Label */
+      label: string;
+    };
     /** ChannelIn */
     ChannelIn: {
       /** Name */
@@ -2463,6 +3058,11 @@ export interface components {
        * @default 0
        */
       experiment_decisions?: number;
+      /**
+       * Agent Escalations
+       * @default 0
+       */
+      agent_escalations?: number;
     };
     /** DashboardIn */
     DashboardIn: {
@@ -2475,6 +3075,12 @@ export interface components {
        * @default
        */
       description?: string;
+      /**
+       * Folder
+       * @default
+       * @enum {string}
+       */
+      folder?: "" | "periodic" | "cohort" | "monetisation" | "version_comparison" | "monitoring" | "adhoc";
       /** Filters */
       filters?: {
         [key: string]: unknown;
@@ -2495,6 +3101,11 @@ export interface components {
       description: string;
       /** Role */
       role: string;
+      /**
+       * Folder
+       * @default
+       */
+      folder?: string;
       /** Template Key */
       template_key: string;
       /** Owner Id */
@@ -2531,6 +3142,8 @@ export interface components {
       title?: string | null;
       /** Description */
       description?: string | null;
+      /** Folder */
+      folder?: ("" | "periodic" | "cohort" | "monetisation" | "version_comparison" | "monitoring" | "adhoc") | null;
       /** Filters */
       filters?: {
         [key: string]: unknown;
@@ -2553,6 +3166,11 @@ export interface components {
       description: string;
       /** Role */
       role: string;
+      /**
+       * Folder
+       * @default
+       */
+      folder?: string;
       /** Template Key */
       template_key: string;
       /** Owner Id */
@@ -2687,6 +3305,19 @@ export interface components {
       model: string;
       /** Latency Ms */
       latency_ms: number;
+    };
+    /** EscalationUpdateIn */
+    EscalationUpdateIn: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "taken" | "resolved";
+      /**
+       * Comment
+       * @default
+       */
+      comment?: string;
     };
     /** EventCommentIn */
     EventCommentIn: {
@@ -3728,6 +4359,87 @@ export interface components {
       /** Password */
       password: string;
     };
+    /** MapCatalogOut */
+    MapCatalogOut: {
+      /** Metrics */
+      metrics: components["schemas"]["CatalogItem"][];
+      /** Events */
+      events: components["schemas"]["CatalogItem"][];
+      /** Relations */
+      relations: {
+        [key: string]: string;
+      };
+    };
+    /** MapEdge */
+    MapEdge: {
+      /**
+       * Id
+       * @default
+       */
+      id?: string;
+      /** Source */
+      source: string;
+      /** Target */
+      target: string;
+      /**
+       * Relation
+       * @default drives
+       * @enum {string}
+       */
+      relation?: "drives" | "part_of" | "leading" | "measures" | "correlates";
+      /**
+       * Sign
+       * @default ?
+       * @enum {string}
+       */
+      sign?: "+" | "-" | "?";
+      /**
+       * Note
+       * @default
+       */
+      note?: string;
+    };
+    /** MapNode */
+    MapNode: {
+      /** Id */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "metric" | "event" | "feature" | "hypothesis" | "note";
+      /**
+       * Ref
+       * @default
+       */
+      ref?: string;
+      /**
+       * Label
+       * @default
+       */
+      label?: string;
+      /**
+       * X
+       * @default 0
+       */
+      x?: number;
+      /**
+       * Y
+       * @default 0
+       */
+      y?: number;
+      /**
+       * Note
+       * @default
+       */
+      note?: string;
+      /**
+       * Layer
+       * @default
+       * @enum {string}
+       */
+      layer?: "" | "mechanic" | "experience" | "outcome";
+    };
     /** MeOut */
     MeOut: {
       user: components["schemas"]["UserOut"];
@@ -3818,6 +4530,42 @@ export interface components {
       source_id?: string | null;
       /** Key */
       key: string;
+    };
+    /** MetricMapIn */
+    MetricMapIn: {
+      /** Nodes */
+      nodes: components["schemas"]["MapNode"][];
+      /** Edges */
+      edges: components["schemas"]["MapEdge"][];
+    };
+    /** MetricMapOut */
+    MetricMapOut: {
+      /** Nodes */
+      nodes: components["schemas"]["MapNode"][];
+      /** Edges */
+      edges: components["schemas"]["MapEdge"][];
+      /**
+       * Version
+       * @default 0
+       */
+      version?: number;
+      /**
+       * Updated By
+       * @default
+       */
+      updated_by?: string;
+      /** Updated At */
+      updated_at?: string | null;
+      /**
+       * Can Edit
+       * @default false
+       */
+      can_edit?: boolean;
+      /**
+       * Is Default
+       * @default false
+       */
+      is_default?: boolean;
     };
     /** MetricOut */
     MetricOut: {
@@ -3974,6 +4722,94 @@ export interface components {
     MfaTokenIn: {
       /** Mfa Token */
       mfa_token: string;
+    };
+    /** MonitoringDecisionIn */
+    MonitoringDecisionIn: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "open" | "watching" | "closed";
+      /**
+       * Resolution
+       * @default
+       * @enum {string}
+       */
+      resolution?: "" | "seasonal" | "expected" | "resolved" | "false_alarm" | "confirmed";
+      /**
+       * Note
+       * @default
+       */
+      note?: string;
+    };
+    /** MonitoringRunOut */
+    MonitoringRunOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Week
+       * Format: date
+       */
+      week: string;
+      /** Trigger */
+      trigger: string;
+      /** Summary */
+      summary: {
+        [key: string]: number;
+      };
+      /** Signals */
+      signals: {
+        [key: string]: unknown;
+      }[];
+      /** Checks */
+      checks?: {
+        [key: string]: unknown;
+      }[];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /** MonitoringTrendOut */
+    MonitoringTrendOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Metric */
+      metric: string;
+      /** Direction */
+      direction: string;
+      /** Since */
+      since: string | null;
+      /** Last Week */
+      last_week: string | null;
+      /** Weeks Outside */
+      weeks_outside: number;
+      /** Cumulative */
+      cumulative: number;
+      /** Deviation */
+      deviation: number | null;
+      /** Bad */
+      bad: boolean;
+      /** Status */
+      status: string;
+      /** Resolution */
+      resolution: string;
+      /** Note */
+      note: string;
+      /** Decided By */
+      decided_by: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
     };
     /** Page[AuditOut] */
     Page_AuditOut_: {
@@ -4147,6 +4983,20 @@ export interface components {
     RefreshOut: {
       /** Tables */
       tables: number;
+    };
+    /** ReportOut */
+    ReportOut: {
+      /**
+       * Dashboard Id
+       * Format: uuid
+       */
+      dashboard_id: string;
+      /** Title */
+      title: string;
+      /** Url */
+      url: string;
+      /** Widgets */
+      widgets: number;
     };
     /** ResultColumnOut */
     ResultColumnOut: {
@@ -4816,7 +5666,14 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "event_review" | "ai_drafts" | "alert" | "experiment_review" | "experiment_decision" | "experiment_ready";
+      kind:
+        | "event_review"
+        | "ai_drafts"
+        | "alert"
+        | "experiment_review"
+        | "experiment_decision"
+        | "experiment_ready"
+        | "agent_escalation";
       /** Title */
       title: string;
       /**
@@ -4845,6 +5702,11 @@ export interface components {
       role: string;
       /** Scope */
       scope: string;
+      /**
+       * Folder
+       * @default
+       */
+      folder?: string;
       /** Widgets */
       widgets: number;
     };
@@ -9990,6 +10852,640 @@ export interface operations {
           "application/json": {
             [key: string]: number;
           };
+        };
+      };
+    };
+  };
+  status_api_v1_agent_status_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentStatusOut"];
+        };
+      };
+    };
+  };
+  ask_api_v1_agent_ask_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AgentAskIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentReplyOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  feedback_api_v1_agent_runs__run_id__feedback_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AgentFeedbackIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentRunOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  runs_api_v1_agent_runs_get: {
+    parameters: {
+      query: {
+        project_id: string;
+        limit?: number;
+        conversation_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentRunOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_detail_api_v1_agent_runs__run_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentRunDetailOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  escalations_api_v1_agent_escalations_get: {
+    parameters: {
+      query: {
+        project_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentRunDetailOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_escalation_api_v1_agent_escalations__run_id__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EscalationUpdateIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentRunOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  insights_api_v1_agent_insights_get: {
+    parameters: {
+      query: {
+        project_id: string;
+        days?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  suggestions_api_v1_agent_suggestions_get: {
+    parameters: {
+      query: {
+        project_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          }[];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_passport_api_v1_agent_passport_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  build_report_api_v1_agent_runs__run_id__report_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReportOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_metric_map_api_v1_agent_metric_map_get: {
+    parameters: {
+      query: {
+        project_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MetricMapOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  put_metric_map_api_v1_agent_metric_map_put: {
+    parameters: {
+      query: {
+        project_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MetricMapIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MetricMapOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  metric_map_catalog_api_v1_agent_metric_map_catalog_get: {
+    parameters: {
+      query: {
+        project_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MapCatalogOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_api_v1_monitoring_run_post: {
+    parameters: {
+      query: {
+        project_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MonitoringRunOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  latest_api_v1_monitoring_latest_get: {
+    parameters: {
+      query: {
+        project_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MonitoringRunOut"] | null;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  digest_api_v1_monitoring_digest_post: {
+    parameters: {
+      query: {
+        project_id: string;
+        base_url?: string;
+        trigger?: string;
+        mode?: "weekly" | "daily";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  digest_latest_api_v1_monitoring_digest_latest_get: {
+    parameters: {
+      query: {
+        project_id: string;
+        base_url?: string;
+        mode?: "weekly" | "daily";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  trends_api_v1_monitoring_trends_get: {
+    parameters: {
+      query: {
+        project_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MonitoringTrendOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  decide_api_v1_monitoring_trends__trend_id__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        trend_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MonitoringDecisionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MonitoringTrendOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

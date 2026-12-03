@@ -2,6 +2,11 @@
 # Profiles: `--profile ai` adds a local Ollama model server.
 name: analytics-platform
 
+# container logs are rotated: the default json-file driver keeps them forever
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 20m, max-file: "3" }
+
 x-backend-env: &backend-env
   ENV: ${ENV:-prod}
   DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-platform}:${POSTGRES_PASSWORD:-platform}@postgres:5432/${POSTGRES_DB:-platform}
@@ -34,6 +39,7 @@ x-backend-env: &backend-env
 
 services:
   postgres:
+    logging: *logging
     image: pgvector/pgvector:pg16
     restart: unless-stopped
     environment:
@@ -48,6 +54,7 @@ services:
 
   # Valkey: BSD-licensed Redis fork (Redis 7.4+ is not under a permissive license)
   valkey:
+    logging: *logging
     image: valkey/valkey:8-alpine
     restart: unless-stopped
     command: ["valkey-server", "--save", "", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lru"]
@@ -57,13 +64,16 @@ services:
       retries: 20
 
   clickhouse:
+    logging: *logging
     image: clickhouse/clickhouse-server:25.8
     restart: unless-stopped
     environment:
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:-platform}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-platform}
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
-    volumes: [chdata:/var/lib/clickhouse]
+    volumes:
+      - chdata:/var/lib/clickhouse
+      - ./deploy/clickhouse/system-logs.xml:/etc/clickhouse-server/config.d/system-logs.xml:ro
     ulimits: { nofile: { soft: 262144, hard: 262144 } }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8123/ping"]
@@ -72,6 +82,7 @@ services:
 
   # One-shot: generates demo game data (Parquet) into a shared volume.
   demo-data:
+    logging: *logging
     build: ./backend
     command: ["python", "-m", "scripts.generate_demo_data", "--out", "/data/demo", "--scale", "${DEMO_SCALE:-1.0}"]
     user: "0"
@@ -79,6 +90,7 @@ services:
     profiles: ["demo"]
 
   api:
+    logging: *logging
     build: ./backend
     restart: unless-stopped
     environment: *backend-env
@@ -89,6 +101,7 @@ services:
 
   # Celery worker + beat: scheduled validation of events, experiment recalculation
   worker:
+    logging: *logging
     build: ./backend
     restart: unless-stopped
     command: ["celery", "-A", "app.worker", "worker", "-B", "--loglevel=INFO", "--concurrency=2"]
@@ -104,12 +117,14 @@ services:
       api: { condition: service_started }
 
   web:
+    logging: *logging
     build: ./frontend
     restart: unless-stopped
     ports: ["${HTTP_PORT:-8080}:8080"]
     depends_on: [api]
 
   ollama:
+    logging: *logging
     image: ollama/ollama:latest
     restart: unless-stopped
     volumes: [ollama:/root/.ollama]

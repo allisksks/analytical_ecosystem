@@ -17,11 +17,11 @@ export function AdminPage() {
   const { me } = useAuth();
   if (!me?.is_admin) return <Navigate to="/" replace />;
   const links = [
-    { to: "users", label: t("admin.users"), icon: <Users size={16} /> },
-    { to: "roles", label: t("admin.roles"), icon: <Shield size={16} /> },
-    { to: "projects", label: t("admin.projects"), icon: <FolderTree size={16} /> },
-    { to: "tokens", label: t("admin.tokens"), icon: <KeyRound size={16} /> },
-    { to: "audit", label: t("admin.audit"), icon: <ScrollText size={16} /> },
+    { to: "/admin/users", label: t("admin.users"), icon: <Users size={16} /> },
+    { to: "/admin/roles", label: t("admin.roles"), icon: <Shield size={16} /> },
+    { to: "/admin/projects", label: t("admin.projects"), icon: <FolderTree size={16} /> },
+    { to: "/admin/tokens", label: t("admin.tokens"), icon: <KeyRound size={16} /> },
+    { to: "/admin/audit", label: t("admin.audit"), icon: <ScrollText size={16} /> },
   ];
   return (
     <PageBody>

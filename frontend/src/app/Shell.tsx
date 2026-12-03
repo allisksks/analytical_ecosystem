@@ -1,10 +1,12 @@
 import {
+  Activity,
   BookOpen,
   Briefcase,
   Database,
   FlaskConical,
   Inbox,
   LayoutDashboard,
+  Network,
   Settings,
   Sigma,
   Sparkles,
@@ -47,6 +49,7 @@ export function useNavGroups(): SideGroup[] {
         }),
         ...item(can("portfolio:view"), { to: "/bi/portfolio", label: "nav.portfolio", icon: <Briefcase size={18} /> }),
         ...item(can("semantic:view"), { to: "/bi/cohorts", label: "nav.cohorts", icon: <Users size={18} /> }),
+        ...item(can("semantic:view"), { to: "/monitoring", label: "nav.monitoring", icon: <Activity size={18} /> }),
         ...item(any("sql:run", "sql:run_all"), {
           to: "/data/sql",
           label: "nav.sql",
@@ -81,6 +84,7 @@ export function useNavGroups(): SideGroup[] {
       label: "nav.groups.data",
       items: [
         ...item(can("semantic:view"), { to: "/data/metrics", label: "nav.metrics", icon: <Sigma size={18} /> }),
+        ...item(can("semantic:view"), { to: "/metric-map", label: "nav.metricMap", icon: <Network size={18} /> }),
         ...item(can("catalog:view"), { to: "/data/catalog", label: "nav.catalog", icon: <Table2 size={18} /> }),
         ...item(can("connectors:view"), { to: "/data/sources", label: "nav.sources", icon: <Database size={18} /> }),
       ],

@@ -1,0 +1,1269 @@
+{
+  "name": "ИИ-агент аналитических запросов — Slack",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agent-slack-events",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "n00-slackevents",
+      "name": "Slack Events",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "agent-slack-events"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Slack signs every request: HMAC-SHA256 of \"v0:<timestamp>:<raw body>\" with the signing secret.\n// Requests older than 5 minutes or with a wrong signature are rejected (replay and forgery protection).\nconst crypto = require('crypto');\nconst item = $input.first();\nconst headers = item.json.headers || {};\nlet raw = '';\ntry { raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'); } catch (e) { raw = ''; }\nconst secret = $env.SLACK_SIGNING_SECRET || '';\nconst ts = headers['x-slack-request-timestamp'] || '';\nconst sig = headers['x-slack-signature'] || '';\nlet verified = false;\nif (secret && raw && ts && Math.abs(Date.now() / 1000 - Number(ts)) < 300) {\n  const mine = 'v0=' + crypto.createHmac('sha256', secret).update(`v0:${ts}:${raw}`).digest('hex');\n  verified = mine.length === sig.length && crypto.timingSafeEqual(Buffer.from(mine), Buffer.from(sig));\n}\n\nif (!verified) return [{ json: { kind: 'forbidden' } }];\nconst body = item.json.body && item.json.body.type ? item.json.body : JSON.parse(raw);\nif (body.type === 'url_verification') return [{ json: { kind: 'challenge', challenge: body.challenge } }];\n// Slack re-sends an event if it did not get 200 within 3 s: the first delivery is already being answered\nif (headers['x-slack-retry-num']) return [{ json: { kind: 'ignore' } }];\nconst e = body.event || {};\nif (body.type !== 'event_callback' || e.bot_id || e.subtype) return [{ json: { kind: 'ignore' } }];\nconst isDm = e.channel_type === 'im';\n// in channels the agent answers only when mentioned; in direct messages — every message\nif (!(e.type === 'app_mention' || (e.type === 'message' && isDm))) return [{ json: { kind: 'ignore' } }];\nconst text = (e.text || '').replace(/<@[A-Z0-9]+>/g, '').trim();\nif (!text) return [{ json: { kind: 'ignore' } }];\nconst allowed = ($env.AGENT_ALLOWED_CHANNELS || '').split(',').map(s => s.trim()).filter(Boolean);\nconst thread = e.thread_ts || e.ts;  // the answer goes to the thread of the question\nreturn [{ json: {\n  kind: isDm || allowed.length === 0 || allowed.includes(e.channel) ? 'question' : 'denied',\n  channel: e.channel, thread_ts: thread, user: e.user, text,\n  conversation_id: `slack:${e.channel}:${thread}`,  // a thread is one conversation: clarifications continue it\n} }];"
+      },
+      "id": "n01-a1slack",
+      "name": "A1 Подпись Slack и разбор события",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "challenge",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "проверка URL"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "forbidden",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "подпись неверна"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "question",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "вопрос"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "denied",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "канал не подключён"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "пропустить"
+        }
+      },
+      "id": "n02-",
+      "name": "Тип события",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ challenge: $json.challenge }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "n03-slackchallenge",
+      "name": "Ответ Slack: challenge",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "invalid signature",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "n04-slack403",
+      "name": "Ответ Slack: 403",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "n05-",
+      "name": "Подтверждение вопроса",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "n06-",
+      "name": "Подтверждение: канал не подключён",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "n07-",
+      "name": "Подтверждение: пропуск",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_API_URL || 'https://slack.com/api' }}/chat.postMessage",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SLACK_BOT_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: $json.channel, thread_ts: $json.thread_ts, text: 'Этот канал не подключён к ИИ-агенту. Спросите в канале аналитики или в личных сообщениях боту.' }) }}",
+        "options": {}
+      },
+      "id": "n08-e3slack",
+      "name": "E3 Slack: канал не подключён",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agent-slack-actions",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "n09-slackactions",
+      "name": "Slack Actions",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        760
+      ],
+      "webhookId": "agent-slack-actions"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Slack signs every request: HMAC-SHA256 of \"v0:<timestamp>:<raw body>\" with the signing secret.\n// Requests older than 5 minutes or with a wrong signature are rejected (replay and forgery protection).\nconst crypto = require('crypto');\nconst item = $input.first();\nconst headers = item.json.headers || {};\nlet raw = '';\ntry { raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'); } catch (e) { raw = ''; }\nconst secret = $env.SLACK_SIGNING_SECRET || '';\nconst ts = headers['x-slack-request-timestamp'] || '';\nconst sig = headers['x-slack-signature'] || '';\nlet verified = false;\nif (secret && raw && ts && Math.abs(Date.now() / 1000 - Number(ts)) < 300) {\n  const mine = 'v0=' + crypto.createHmac('sha256', secret).update(`v0:${ts}:${raw}`).digest('hex');\n  verified = mine.length === sig.length && crypto.timingSafeEqual(Buffer.from(mine), Buffer.from(sig));\n}\n\nif (!verified) return [{ json: { kind: 'forbidden' } }];\n// form body \"payload=<url-encoded JSON>\" (the Code sandbox has no URLSearchParams)\nconst field = raw.split('&').find(kv => kv.startsWith('payload=')) || 'payload=%7B%7D';\nconst payload = JSON.parse(decodeURIComponent(field.slice(8).replace(/\\+/g, ' ')));\nconst action = (payload.actions || [])[0] || {};\nconst thread = payload.message.thread_ts || payload.message.ts;\nconst aid = String(action.action_id || '');\nif (aid === 'mon_open') return [{ json: { kind: 'ignore' } }];\nif (aid.startsWith('mon_')) return [{ json: {\n  kind: 'monitor', action: aid, value: action.value, user: payload.user.id, response_url: payload.response_url,\n  text: payload.message.text || '', blocks: payload.message.blocks || [],\n} }];\nif (action.action_id === 'build_report') return [{ json: {\n  kind: 'report', run_id: action.value, channel: payload.channel.id, thread_ts: thread, user: payload.user.id,\n} }];\nif (!String(action.action_id || '').startsWith('clarify_')) return [{ json: { kind: 'ignore' } }];\nreturn [{ json: {\n  kind: 'question',\n  channel: payload.channel.id, thread_ts: thread, user: payload.user.id, text: action.value,\n  conversation_id: `slack:${payload.channel.id}:${thread}`,\n  response_url: payload.response_url, original: payload.message.text || '',\n} }];"
+      },
+      "id": "n10-a8slack",
+      "name": "A8 Подпись Slack и разбор кнопки",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "forbidden",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "подпись неверна"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "question",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ответ на уточнение"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "report",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "собрать отчёт"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "monitor",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "мониторинг"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "пропустить"
+        }
+      },
+      "id": "n11-",
+      "name": "Тип действия",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "invalid signature",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "n12-slack403",
+      "name": "Ответ Slack: 403 ",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "n13-",
+      "name": "Подтверждение кнопки",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        780
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "n14-",
+      "name": "Подтверждение: другая кнопка",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        1020
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "n15-",
+      "name": "Подтверждение: отчёт",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "n16-",
+      "name": "Подтверждение: мониторинг",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        1180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "mon_publish",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "n17-",
+      "name": "Публикация дайджеста?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        1180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_API_URL || 'https://slack.com/api' }}/chat.postMessage",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SLACK_BOT_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: $env.ANALYTICS_CHANNEL, text: $json.text, blocks: $json.blocks.filter(b => b.type !== 'actions' || b.elements.some(e => e.url)).map(b => b.type === 'actions' ? { ...b, elements: b.elements.filter(e => e.url) } : b).concat([{ type: 'context', elements: [{ type: 'mrkdwn', text: 'Одобрил <@' + $json.user + '>' }] }]) }) }}",
+        "options": {}
+      },
+      "id": "n18-slack",
+      "name": "Slack: дайджест в канал аналитики",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('A8 Подпись Slack и разбор кнопки').first().json.response_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ replace_original: false, response_type: 'ephemeral', text: ':white_check_mark: Дайджест опубликован в канал аналитики.' }) }}",
+        "options": {}
+      },
+      "id": "n19-slack",
+      "name": "Slack: отметка «опубликовано»",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        1120
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.PLATFORM_URL }}/api/v1/monitoring/trends/{{ $json.value }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.PLATFORM_AGENT_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: $json.action === 'mon_watch' ? 'watching' : 'closed', resolution: $json.action === 'mon_seasonal' ? 'seasonal' : '', note: 'Slack: <@' + $json.user + '>' }) }}",
+        "options": {}
+      },
+      "id": "n20-",
+      "name": "Мониторинг: решение по тренду",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        1260
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('A8 Подпись Slack и разбор кнопки').first().json.response_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ replace_original: false, response_type: 'ephemeral', text: $json.status === 'closed' ? ':sunny: ' + $json.metric + ': закрыт как сезонный — следующий прогон не поднимет его снова.' : ':eyes: ' + $json.metric + ': наблюдаем.' }) }}",
+        "options": {}
+      },
+      "id": "n21-slack",
+      "name": "Slack: отметка решения",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        1240
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_API_URL || 'https://slack.com/api' }}/chat.postMessage",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SLACK_BOT_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: $json.channel, thread_ts: $json.thread_ts, text: ':bar_chart: Собираю отчёт в BI: ответ, разрезы и связанные метрики по карте метрик…' }) }}",
+        "options": {}
+      },
+      "id": "n22-slack",
+      "name": "Slack: «Собираю отчёт…»",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.PLATFORM_URL }}/api/v1/agent/runs/{{ $('A8 Подпись Slack и разбор кнопки').first().json.run_id }}/report",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.PLATFORM_AGENT_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "n23-d2bi",
+      "name": "D2 Агент: отчёт в BI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        1000
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_API_URL || 'https://slack.com/api' }}/chat.update",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SLACK_BOT_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: $('Slack: «Собираю отчёт…»').first().json.channel, ts: $('Slack: «Собираю отчёт…»').first().json.ts, text: ':bar_chart: Отчёт готов: ' + $json.title, blocks: [ { type: 'section', text: { type: 'mrkdwn', text: ':bar_chart: *Отчёт в BI готов* — папка Ad hoc, ' + $json.widgets + ' блоков: ответ, разрезы ключевой метрики и связанные метрики по карте метрик.' } }, ...($env.PLATFORM_PUBLIC_URL ? [{ type: 'actions', elements: [ { type: 'button', style: 'primary', action_id: 'open_report', text: { type: 'plain_text', text: 'Открыть отчёт' }, url: $env.PLATFORM_PUBLIC_URL + $json.url } ] }] : []) ] }) }}",
+        "options": {}
+      },
+      "id": "n24-d3slack",
+      "name": "D3 Slack: ссылка на отчёт",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_API_URL || 'https://slack.com/api' }}/chat.update",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SLACK_BOT_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: $('Slack: «Собираю отчёт…»').first().json.channel, ts: $('Slack: «Собираю отчёт…»').first().json.ts, text: ':warning: Отчёт не собрался — попробуйте ещё раз или соберите его из веб-чата.' }) }}",
+        "options": {}
+      },
+      "id": "n25-slack",
+      "name": "Slack: отчёт не собран",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        1080
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.response_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ replace_original: true, text: $json.original + '\\n:heavy_check_mark: Выбрано: ' + $json.text }) }}",
+        "options": {}
+      },
+      "id": "n26-slack",
+      "name": "Slack: зафиксировать выбор",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        880
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Merge point of both triggers: a typed question and a pressed clarification button look the same here.\nreturn $input.all().map(i => ({ json: {\n  channel: i.json.channel, thread_ts: i.json.thread_ts, user: i.json.user,\n  text: i.json.text, conversation_id: i.json.conversation_id,\n} }));"
+      },
+      "id": "n27-",
+      "name": "Вопрос к агенту",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_API_URL || 'https://slack.com/api' }}/chat.postMessage",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SLACK_BOT_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: $json.channel, thread_ts: $json.thread_ts, text: ':hourglass_flowing_sand: Агент считает: понимаю вопрос, считаю и проверяю…' }) }}",
+        "options": {}
+      },
+      "id": "n28-slack",
+      "name": "Slack: «Агент считает…»",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.PLATFORM_URL }}/api/v1/agent/ask",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.PLATFORM_AGENT_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ project_id: $env.AGENT_PROJECT_ID, question: $('Вопрос к агенту').first().json.text, conversation_id: $('Вопрос к агенту').first().json.conversation_id, channel: 'slack', role: 'slack' }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "n29-postagentask",
+      "name": "Агент: POST /agent/ask",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// D3: the agent reply as Slack Block Kit — outcome, text, clarification buttons, \"why\", rules, link to the chart.\nconst r = $input.first().json;\nconst ph = $('Slack: «Агент считает…»').first().json;\nconst base = $env.PLATFORM_PUBLIC_URL || '';\nconst clip = (s, n = 2900) => (s || '').slice(0, n);\nconst icon = { answer: ':white_check_mark:', clarify: ':question:', escalate: ':bust_in_silhouette:', refuse: ':no_entry:' }[r.outcome] || '';\nconst label = { answer: 'Ответ', clarify: 'Уточнение', escalate: 'Передано аналитику', refuse: 'Отказ' }[r.outcome] || r.outcome;\nconst level = { template: 'одобренный шаблон', semantic: 'семантический слой', decomposition: 'разложение',\n  generated: 'сгенерированный SQL', ready: 'готовый ответ' }[r.level] || '';\nconst meta = [label, level, r.confidence != null ? `уверенность ${r.confidence.toFixed(2)}` : ''].filter(Boolean).join(' · ');\nconst blocks = [\n  { type: 'context', elements: [{ type: 'mrkdwn', text: `${icon} *${meta}*` }] },\n  { type: 'section', text: { type: 'mrkdwn', text: clip(r.text) } },\n];\nconst options = (r.clarify || []).flatMap(c => c.options || []).slice(0, 10);\nif (options.length) blocks.push({ type: 'actions', block_id: 'clarify', elements: options.map((o, i) => ({\n  type: 'button', action_id: `clarify_${i}`, text: { type: 'plain_text', text: clip(o, 75) }, value: clip(o, 2000),\n})) });\nif (r.echo) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: `_${clip(r.echo)}_` }] });\nconst rules = (r.rules || []).map(x => `\\`${x.code}\\` ${x.title}`).join(' · ');\nblocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: clip(`*Почему так:* ${r.reason}` + (rules ? `\\n${rules}` : '')) }] });\nif (r.outcome === 'answer') blocks.push({ type: 'actions', elements: [\n  { type: 'button', style: 'primary', action_id: 'build_report', value: r.run_id,\n    text: { type: 'plain_text', text: 'Собрать отчёт в BI' } },\n  ...(base ? [{ type: 'button', action_id: 'open_platform', url: `${base}/assistant`,\n    text: { type: 'plain_text', text: 'Открыть в платформе' } }] : []),\n] });\nreturn [{ json: { channel: ph.channel, ts: ph.ts, text: clip(r.text), blocks, outcome: r.outcome, run_id: r.run_id,\n  reason: r.reason, rules: (r.rules || []).map(x => x.code).join(', '), escalation: r.escalation || {} } }];"
+      },
+      "id": "n30-d3slackblockkit",
+      "name": "D3 Сообщение Slack (Block Kit)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_API_URL || 'https://slack.com/api' }}/chat.update",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SLACK_BOT_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: $json.channel, ts: $json.ts, text: $json.text, blocks: $json.blocks }) }}",
+        "options": {}
+      },
+      "id": "n31-d3slack",
+      "name": "D3 Slack: ответ в ветке",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('D3 Сообщение Slack (Block Kit)').first().json.outcome }}",
+              "rightValue": "escalate",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "n32-c7",
+      "name": "C7 Эскалация?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2220,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_API_URL || 'https://slack.com/api' }}/chat.postMessage",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SLACK_BOT_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((() => { const m = $('D3 Сообщение Slack (Block Kit)').first().json; const q = $('Вопрос к агенту').first().json; const base = $env.PLATFORM_PUBLIC_URL || ''; return { channel: $env.ANALYST_CHANNEL, text: 'Эскалация от ИИ-агента: ' + q.text, blocks: [ { type: 'header', text: { type: 'plain_text', text: 'Эскалация от ИИ-агента' } }, { type: 'section', text: { type: 'mrkdwn', text: '*Вопрос:* ' + q.text + '\\n*Автор:* <@' + q.user + '> в <#' + q.channel + '>' } }, { type: 'section', fields: [ { type: 'mrkdwn', text: '*Причина*\\n' + m.reason.slice(0, 900) }, { type: 'mrkdwn', text: '*Правила*\\n' + (m.rules || '—') }, { type: 'mrkdwn', text: '*Предложенный шаг*\\n' + (m.escalation.suggested_next_step || '—') } ] }, ...(base ? [{ type: 'actions', elements: [ { type: 'button', style: 'primary', action_id: 'open_queue', text: { type: 'plain_text', text: 'Открыть в очереди аналитика' }, url: base + '/assistant?run=' + m.run_id } ] }] : []) ] }; })()) }}",
+        "options": {}
+      },
+      "id": "n33-e2slack",
+      "name": "E2 Slack: карточка в канал аналитиков",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2440,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_API_URL || 'https://slack.com/api' }}/chat.update",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SLACK_BOT_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: $('Slack: «Агент считает…»').first().json.channel, ts: $('Slack: «Агент считает…»').first().json.ts, text: ':warning: Платформа сейчас недоступна, вопрос не потерян — повторите его через пару минут или напишите в канал аналитики.' }) }}",
+        "options": {}
+      },
+      "id": "n34-slack",
+      "name": "Slack: сбой платформы",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1780,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Slack Events": {
+      "main": [
+        [
+          {
+            "node": "A1 Подпись Slack и разбор события",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A1 Подпись Slack и разбор события": {
+      "main": [
+        [
+          {
+            "node": "Тип события",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Тип события": {
+      "main": [
+        [
+          {
+            "node": "Ответ Slack: challenge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ответ Slack: 403",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Подтверждение вопроса",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Подтверждение: канал не подключён",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Подтверждение: пропуск",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Подтверждение вопроса": {
+      "main": [
+        [
+          {
+            "node": "Вопрос к агенту",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Подтверждение: канал не подключён": {
+      "main": [
+        [
+          {
+            "node": "E3 Slack: канал не подключён",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Actions": {
+      "main": [
+        [
+          {
+            "node": "A8 Подпись Slack и разбор кнопки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A8 Подпись Slack и разбор кнопки": {
+      "main": [
+        [
+          {
+            "node": "Тип действия",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Тип действия": {
+      "main": [
+        [
+          {
+            "node": "Ответ Slack: 403 ",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Подтверждение кнопки",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Подтверждение: отчёт",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Подтверждение: мониторинг",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Подтверждение: другая кнопка",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Подтверждение: мониторинг": {
+      "main": [
+        [
+          {
+            "node": "Публикация дайджеста?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Публикация дайджеста?": {
+      "main": [
+        [
+          {
+            "node": "Slack: дайджест в канал аналитики",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Мониторинг: решение по тренду",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: дайджест в канал аналитики": {
+      "main": [
+        [
+          {
+            "node": "Slack: отметка «опубликовано»",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Мониторинг: решение по тренду": {
+      "main": [
+        [
+          {
+            "node": "Slack: отметка решения",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Подтверждение: отчёт": {
+      "main": [
+        [
+          {
+            "node": "Slack: «Собираю отчёт…»",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: «Собираю отчёт…»": {
+      "main": [
+        [
+          {
+            "node": "D2 Агент: отчёт в BI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "D2 Агент: отчёт в BI": {
+      "main": [
+        [
+          {
+            "node": "D3 Slack: ссылка на отчёт",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack: отчёт не собран",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Подтверждение кнопки": {
+      "main": [
+        [
+          {
+            "node": "Slack: зафиксировать выбор",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Вопрос к агенту",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Вопрос к агенту": {
+      "main": [
+        [
+          {
+            "node": "Slack: «Агент считает…»",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: «Агент считает…»": {
+      "main": [
+        [
+          {
+            "node": "Агент: POST /agent/ask",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Агент: POST /agent/ask": {
+      "main": [
+        [
+          {
+            "node": "D3 Сообщение Slack (Block Kit)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack: сбой платформы",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "D3 Сообщение Slack (Block Kit)": {
+      "main": [
+        [
+          {
+            "node": "D3 Slack: ответ в ветке",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "D3 Slack: ответ в ветке": {
+      "main": [
+        [
+          {
+            "node": "C7 Эскалация?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "C7 Эскалация?": {
+      "main": [
+        [
+          {
+            "node": "E2 Slack: карточка в канал аналитиков",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

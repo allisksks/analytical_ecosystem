@@ -1,0 +1,49 @@
+# n8n for the agent: digests, approval links and escalation e-mails, with HTTPS from Caddy (the approval link of the
+# digest e-mail is an n8n webhook, so it needs a public HTTPS address).
+#   docker compose -f docker-compose.yml -f deploy/n8n/docker-compose.n8n.yml --env-file .env up -d
+# PUBLIC_HOST: a DNS name of the VM; with a static IP and no domain use sslip.io, e.g. 203-0-113-10.sslip.io
+# After the first start run: ./deploy/n8n/setup-n8n.sh (creates the SMTP credential, imports and activates the workflows)
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    logging: { driver: json-file, options: { max-size: 20m, max-file: "3" } }
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?set PUBLIC_HOST}
+    volumes:
+      - ./deploy/n8n/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [web, n8n]
+
+  n8n:
+    image: n8nio/n8n:1.80.3
+    logging: { driver: json-file, options: { max-size: 20m, max-file: "3" } }
+    restart: unless-stopped
+    environment:
+      N8N_HOST: n8n.${PUBLIC_HOST}
+      N8N_PROTOCOL: https
+      WEBHOOK_URL: https://n8n.${PUBLIC_HOST}/
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto  # Slack signature check in the workflow
+      GENERIC_TIMEZONE: Europe/Moscow
+      NODE_OPTIONS: --max-old-space-size=384
+      # read by the workflow via $env
+      PLATFORM_URL: http://web:8080
+      PLATFORM_PUBLIC_URL: https://${PUBLIC_HOST}
+      PLATFORM_AGENT_TOKEN: ${PLATFORM_AGENT_TOKEN:?service token with kb:ask in the project}
+      AGENT_PROJECT_ID: ${AGENT_PROJECT_ID:?project id}
+      # e-mail delivery (the SMTP credential itself is created by deploy/n8n/setup-n8n.sh from SMTP_* of .env)
+      MAIL_FROM: ${MAIL_FROM:?sender address of the digests}
+      MONITORING_OWNER_EMAIL: ${MONITORING_OWNER_EMAIL:?who receives the digest draft and approves it}
+      MONITORING_TEAM_EMAILS: ${MONITORING_TEAM_EMAILS:?who receives the approved digest (comma-separated)}
+      ANALYST_EMAILS: ${ANALYST_EMAILS:?who receives escalations of the agent (comma-separated)}
+      MONITORING_LINK_SECRET: ${MONITORING_LINK_SECRET:?random string that signs the approval link}
+    volumes: [n8ndata:/home/node/.n8n]
+    mem_limit: 512m
+
+volumes:
+  caddy_data:
+  n8ndata:

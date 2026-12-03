@@ -1,0 +1,9 @@
+# Platform and n8n behind one Caddy with automatic Let's Encrypt certificates.
+{$PUBLIC_HOST} {
+	encode gzip
+	reverse_proxy web:8080
+}
+
+n8n.{$PUBLIC_HOST} {
+	reverse_proxy n8n:5678
+}

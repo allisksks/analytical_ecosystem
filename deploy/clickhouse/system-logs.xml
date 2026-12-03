@@ -1,0 +1,27 @@
+<!-- Keeps ClickHouse diagnostics small on a single small server.
+     Without it, system.trace_log (query profiler) and system.text_log grow without limit:
+     on the pilot VM they reached ~12 GB within weeks and filled the disk. -->
+<clickhouse>
+    <logger>
+        <level>warning</level>
+        <console>1</console>
+    </logger>
+    <!-- profiler traces and the copy of the server log in a table are not needed for the pilot -->
+    <trace_log remove="1"/>
+    <text_log remove="1"/>
+    <query_thread_log remove="1"/>
+    <processors_profile_log remove="1"/>
+    <!-- the rest is useful for troubleshooting, kept for a week -->
+    <query_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </query_log>
+    <metric_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </metric_log>
+    <asynchronous_metric_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </asynchronous_metric_log>
+    <part_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </part_log>
+</clickhouse>

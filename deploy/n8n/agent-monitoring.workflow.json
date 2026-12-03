@@ -1,0 +1,543 @@
+{
+  "name": "ИИ-агент — мониторинг: дайджест на почту",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1"
+            },
+            {
+              "field": "cronExpression",
+              "expression": "30 9 * * 2-5"
+            }
+          ]
+        }
+      },
+      "name": "Расписание",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "id": "a00"
+    },
+    {
+      "parameters": {},
+      "name": "Запустить вручную",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ],
+      "id": "a01"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Monday and a manual run — the full weekly digest (slow effects + all checks).\n// Tuesday–Friday — daily mode: only what the daily checks found; when there is nothing to say, no e-mail is sent.\nconst item = $input.first().json;\nconst manual = !item.timestamp && !item['Day of week'];\nconst monday = new Date().getDay() === 1;\nreturn [{ json: { mode: manual || monday ? 'weekly' : 'daily' } }];"
+      },
+      "name": "Режим",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "id": "a02"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.PLATFORM_URL }}/api/v1/monitoring/digest",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "project_id",
+              "value": "={{ $env.AGENT_PROJECT_ID }}"
+            },
+            {
+              "name": "base_url",
+              "value": "={{ $env.PLATFORM_PUBLIC_URL }}"
+            },
+            {
+              "name": "trigger",
+              "value": "schedule"
+            },
+            {
+              "name": "mode",
+              "value": "={{ $json.mode }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.PLATFORM_AGENT_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "name": "Мониторинг: сигналы",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "id": "a03"
+    },
+    {
+      "parameters": {
+        "jsCode": "const KIND = 'draft';  // draft | published\nconst d = $input.first().json;\nconst mode = d.mode || 'weekly';\nif (KIND === 'draft' && mode === 'daily' && (d.silent || !d.alerts.length)) return [];  // all in the norm: silence\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst MONEY = /revenue|arpu|ltv|cpi|spend|arppu|arpdau|avg_check/, PCT = /retention|conversion|roas/;\nconst fmt = (m, v) => v == null ? '—' : PCT.test(m) ? (v * 100).toFixed(1) + '%' : MONEY.test(m) ? '$' + Number(v).toFixed(2) : Number(v).toFixed(Math.abs(v) < 10 ? 2 : 0);\nconst pct = v => v == null ? '—' : (v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%';\nconst layer = { mechanic: 'механика', experience: 'опыт игрока', outcome: 'итог' };\nconst dot = l => l === 'red' ? '🔴' : '🟡';\nconst h = (t) => `<h3 style=\"margin:22px 0 8px;font-size:16px\">${esc(t)}</h3>`;\nconst li = (t, sub) => `<div style=\"margin:6px 0\">${t}${sub ? `<div style=\"color:#6b7a99;font-size:13px;margin-left:22px\">${sub}</div>` : ''}</div>`;\nlet body = '';\nif (mode === 'daily') {\n  const by = {};\n  for (const a of d.alerts) (by[a.check_title] = by[a.check_title] || []).push(a);\n  for (const [title, list] of Object.entries(by)) body += h(title) + list.slice(0, 10).map(a => li(`${dot(a.level)} ${esc(a.title)}`, esc(a.detail))).join('');\n  body += '<p style=\"color:#6b7a99;font-size:13px\">Красные повторяются каждый день, жёлтые — только когда появились. Если всё в норме — писем нет.</p>';\n} else {\n  body += `<p style=\"color:#6b7a99\">Медленные эффекты: 🔴 ${d.summary.red} · 🟡 ${d.summary.watch} · 🟢 ${d.summary.ok} — норма за 8 недель, «красный» = две недели вне полосы 80%.</p>`;\n  body += h('Ухудшения');\n  if (!d.worse.length) body += li('✅ Ухудшений нет — все метрики в своей норме');\n  for (const s of d.worse.slice(0, 8)) {\n    const seg = s.segments.length ? (s.segments_consistent ? 'все сегменты в одну сторону' : 'сегменты расходятся: ' + s.segments.slice(0, 3).map(g => `${esc(g.value)} ${pct(g.deviation)}`).join(', ')) : '';\n    const chain = (s.chain || []).slice(0, 2).map(c => '› ' + esc(c)).join('<br>');\n    body += li(`${dot(s.status === 'red' ? 'red' : 'yellow')} <b>${esc(s.label)}</b>${s.layer ? ' · ' + layer[s.layer] : ''} — ${fmt(s.metric, s.fact)} против нормы ${fmt(s.metric, s.norm)} (<b>${pct(s.deviation)}</b>)`,\n      `${s.weeks_outside} нед. вне нормы с ${esc(s.since)}, накоплено ${fmt(s.metric, s.cumulative)}${seg ? '; ' + seg : ''}${chain ? '<br>' + chain : ''}`);\n  }\n  if (d.better.length) body += `<p style=\"margin-top:10px\"><b>Рост вне нормы:</b> ${d.better.slice(0, 8).map(s => `${esc(s.label)} ${pct(s.deviation)}`).join(' · ')}</p>`;\n  body += h('Ежедневные проверки');\n  for (const c of d.checks) {\n    const head = { ok: '🟢', yellow: '🟡', red: '🔴', no_data: '⚪' }[c.status];\n    body += li(`${head} <b>${esc(c.title)}</b>${c.status === 'ok' ? ' — всё в норме' : c.error ? ' — ' + esc(c.error) : ''}`,\n      c.findings.slice(0, 5).map(f => `${dot(f.level)} ${esc(f.title)}`).join('<br>'));\n  }\n}\nconst crypto = require('crypto');\nconst base = ($env.WEBHOOK_URL || '').replace(/\\/$/, '');\nconst sig = crypto.createHmac('sha256', $env.MONITORING_LINK_SECRET || 'change-me').update(`${mode}|${d.week}`).digest('hex').slice(0, 32);\nconst publish = `${base}/webhook/monitoring-publish?mode=${mode}&week=${d.week}&sig=${sig}`;\nconst btn = (href, text, primary) => `<a href=\"${href}\" style=\"display:inline-block;margin:6px 8px 0 0;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600;${primary ? 'background:#2a6be0;color:#fff' : 'background:#e7eefb;color:#2a6be0'}\">${text}</a>`;\nconst footer = KIND === 'draft'\n  ? `<hr style=\"margin:22px 0;border:0;border-top:1px solid #e1e6ef\"><p><b>Это черновик.</b> Команда получит письмо только после вашего одобрения.</p>${btn(publish, 'Опубликовать для команды', true)}${btn(d.link, 'Открыть мониторинг', false)}`\n  : `<hr style=\"margin:22px 0;border:0;border-top:1px solid #e1e6ef\"><p style=\"color:#6b7a99\">Одобрено владельцем мониторинга.</p>${btn(d.link, 'Открыть мониторинг', true)}`;\nconst subject = (KIND === 'draft' ? '[черновик] ' : '') + (mode === 'daily' ? `Проверки: ${d.alerts.length} сигналов` : `Мониторинг · неделя с ${d.week}: ${d.summary.red} красных, ${d.summary.check_red || 0} красных проверок`);\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:680px;color:#1d2433;line-height:1.45\"><h2 style=\"margin:0 0 4px\">${esc(subject.replace('[черновик] ', ''))}</h2>${body}${footer}</div>`;\nreturn [{ json: { subject, html } }];"
+      },
+      "name": "Письмо-черновик",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        220
+      ],
+      "id": "a04"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.MAIL_FROM }}",
+        "toEmail": "={{ $env.MONITORING_OWNER_EMAIL }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "name": "Письмо владельцу",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        220
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "SMTP_CREDENTIAL_ID",
+          "name": "SMTP (почта для дайджестов)"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "a05"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.MAIL_FROM }}",
+        "toEmail": "={{ $env.MONITORING_OWNER_EMAIL }}",
+        "subject": "Мониторинг не запустился",
+        "emailFormat": "text",
+        "text": "Платформа не ответила на запрос мониторинга. Проверьте сервис или запустите workflow вручную в n8n.",
+        "options": {}
+      },
+      "name": "Мониторинг не запустился",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        420
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "SMTP_CREDENTIAL_ID",
+          "name": "SMTP (почта для дайджестов)"
+        }
+      },
+      "id": "a06"
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "monitoring-publish",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Ссылка одобрения",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        700
+      ],
+      "webhookId": "monitoring-publish",
+      "id": "a07"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The approval link carries mode, week and an HMAC signature: only the owner of the draft e-mail can publish it.\nconst crypto = require('crypto');\nconst q = $input.first().json.query || {};\nconst want = crypto.createHmac('sha256', $env.MONITORING_LINK_SECRET || 'change-me').update(`${q.mode}|${q.week}`).digest('hex').slice(0, 32);\nconst ok = !!q.sig && q.sig.length === want.length && crypto.timingSafeEqual(Buffer.from(q.sig), Buffer.from(want)) && ['weekly', 'daily'].includes(q.mode);\nreturn [{ json: { ok, mode: q.mode, week: q.week } }];"
+      },
+      "name": "Проверка ссылки",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        700
+      ],
+      "id": "a08"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Ссылка верна?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        700
+      ],
+      "id": "a09"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<html><body style='font-family:Arial,sans-serif;max-width:520px;margin:60px auto;color:#1d2433'><h2>Ссылка недействительна</h2><p>Подпись не совпала: откройте свежее письмо-черновик.</p></body></html>",
+        "options": {
+          "responseCode": 403,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "name": "Ответ: ссылка неверна",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        840
+      ],
+      "id": "a10"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.PLATFORM_URL }}/api/v1/monitoring/digest/latest",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "project_id",
+              "value": "={{ $env.AGENT_PROJECT_ID }}"
+            },
+            {
+              "name": "base_url",
+              "value": "={{ $env.PLATFORM_PUBLIC_URL }}"
+            },
+            {
+              "name": "mode",
+              "value": "={{ $('Проверка ссылки').first().json.mode }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.PLATFORM_AGENT_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "name": "Мониторинг: последний дайджест",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        560
+      ],
+      "onError": "continueErrorOutput",
+      "id": "a11"
+    },
+    {
+      "parameters": {
+        "jsCode": "const KIND = 'published';  // draft | published\nconst d = $input.first().json;\nconst mode = d.mode || 'weekly';\nif (KIND === 'draft' && mode === 'daily' && (d.silent || !d.alerts.length)) return [];  // all in the norm: silence\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst MONEY = /revenue|arpu|ltv|cpi|spend|arppu|arpdau|avg_check/, PCT = /retention|conversion|roas/;\nconst fmt = (m, v) => v == null ? '—' : PCT.test(m) ? (v * 100).toFixed(1) + '%' : MONEY.test(m) ? '$' + Number(v).toFixed(2) : Number(v).toFixed(Math.abs(v) < 10 ? 2 : 0);\nconst pct = v => v == null ? '—' : (v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%';\nconst layer = { mechanic: 'механика', experience: 'опыт игрока', outcome: 'итог' };\nconst dot = l => l === 'red' ? '🔴' : '🟡';\nconst h = (t) => `<h3 style=\"margin:22px 0 8px;font-size:16px\">${esc(t)}</h3>`;\nconst li = (t, sub) => `<div style=\"margin:6px 0\">${t}${sub ? `<div style=\"color:#6b7a99;font-size:13px;margin-left:22px\">${sub}</div>` : ''}</div>`;\nlet body = '';\nif (mode === 'daily') {\n  const by = {};\n  for (const a of d.alerts) (by[a.check_title] = by[a.check_title] || []).push(a);\n  for (const [title, list] of Object.entries(by)) body += h(title) + list.slice(0, 10).map(a => li(`${dot(a.level)} ${esc(a.title)}`, esc(a.detail))).join('');\n  body += '<p style=\"color:#6b7a99;font-size:13px\">Красные повторяются каждый день, жёлтые — только когда появились. Если всё в норме — писем нет.</p>';\n} else {\n  body += `<p style=\"color:#6b7a99\">Медленные эффекты: 🔴 ${d.summary.red} · 🟡 ${d.summary.watch} · 🟢 ${d.summary.ok} — норма за 8 недель, «красный» = две недели вне полосы 80%.</p>`;\n  body += h('Ухудшения');\n  if (!d.worse.length) body += li('✅ Ухудшений нет — все метрики в своей норме');\n  for (const s of d.worse.slice(0, 8)) {\n    const seg = s.segments.length ? (s.segments_consistent ? 'все сегменты в одну сторону' : 'сегменты расходятся: ' + s.segments.slice(0, 3).map(g => `${esc(g.value)} ${pct(g.deviation)}`).join(', ')) : '';\n    const chain = (s.chain || []).slice(0, 2).map(c => '› ' + esc(c)).join('<br>');\n    body += li(`${dot(s.status === 'red' ? 'red' : 'yellow')} <b>${esc(s.label)}</b>${s.layer ? ' · ' + layer[s.layer] : ''} — ${fmt(s.metric, s.fact)} против нормы ${fmt(s.metric, s.norm)} (<b>${pct(s.deviation)}</b>)`,\n      `${s.weeks_outside} нед. вне нормы с ${esc(s.since)}, накоплено ${fmt(s.metric, s.cumulative)}${seg ? '; ' + seg : ''}${chain ? '<br>' + chain : ''}`);\n  }\n  if (d.better.length) body += `<p style=\"margin-top:10px\"><b>Рост вне нормы:</b> ${d.better.slice(0, 8).map(s => `${esc(s.label)} ${pct(s.deviation)}`).join(' · ')}</p>`;\n  body += h('Ежедневные проверки');\n  for (const c of d.checks) {\n    const head = { ok: '🟢', yellow: '🟡', red: '🔴', no_data: '⚪' }[c.status];\n    body += li(`${head} <b>${esc(c.title)}</b>${c.status === 'ok' ? ' — всё в норме' : c.error ? ' — ' + esc(c.error) : ''}`,\n      c.findings.slice(0, 5).map(f => `${dot(f.level)} ${esc(f.title)}`).join('<br>'));\n  }\n}\nconst crypto = require('crypto');\nconst base = ($env.WEBHOOK_URL || '').replace(/\\/$/, '');\nconst sig = crypto.createHmac('sha256', $env.MONITORING_LINK_SECRET || 'change-me').update(`${mode}|${d.week}`).digest('hex').slice(0, 32);\nconst publish = `${base}/webhook/monitoring-publish?mode=${mode}&week=${d.week}&sig=${sig}`;\nconst btn = (href, text, primary) => `<a href=\"${href}\" style=\"display:inline-block;margin:6px 8px 0 0;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600;${primary ? 'background:#2a6be0;color:#fff' : 'background:#e7eefb;color:#2a6be0'}\">${text}</a>`;\nconst footer = KIND === 'draft'\n  ? `<hr style=\"margin:22px 0;border:0;border-top:1px solid #e1e6ef\"><p><b>Это черновик.</b> Команда получит письмо только после вашего одобрения.</p>${btn(publish, 'Опубликовать для команды', true)}${btn(d.link, 'Открыть мониторинг', false)}`\n  : `<hr style=\"margin:22px 0;border:0;border-top:1px solid #e1e6ef\"><p style=\"color:#6b7a99\">Одобрено владельцем мониторинга.</p>${btn(d.link, 'Открыть мониторинг', true)}`;\nconst subject = (KIND === 'draft' ? '[черновик] ' : '') + (mode === 'daily' ? `Проверки: ${d.alerts.length} сигналов` : `Мониторинг · неделя с ${d.week}: ${d.summary.red} красных, ${d.summary.check_red || 0} красных проверок`);\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:680px;color:#1d2433;line-height:1.45\"><h2 style=\"margin:0 0 4px\">${esc(subject.replace('[черновик] ', ''))}</h2>${body}${footer}</div>`;\nreturn [{ json: { subject, html } }];"
+      },
+      "name": "Письмо для команды",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        560
+      ],
+      "id": "a12"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.MAIL_FROM }}",
+        "toEmail": "={{ $env.MONITORING_TEAM_EMAILS }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "name": "Письмо команде",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1340,
+        560
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "SMTP_CREDENTIAL_ID",
+          "name": "SMTP (почта для дайджестов)"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "id": "a13"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<html><body style='font-family:Arial,sans-serif;max-width:520px;margin:60px auto;color:#1d2433'><h2>Дайджест опубликован</h2><p>Письмо отправлено команде. Закройте эту вкладку.</p></body></html>",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "name": "Ответ: опубликовано",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1560,
+        560
+      ],
+      "id": "a14"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<html><body style='font-family:Arial,sans-serif;max-width:520px;margin:60px auto;color:#1d2433'><h2>Не удалось опубликовать</h2><p>Платформа не вернула последний дайджест. Запустите мониторинг и откройте новый черновик.</p></body></html>",
+        "options": {
+          "responseCode": 502,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "name": "Ответ: не удалось",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        700
+      ],
+      "id": "a15"
+    }
+  ],
+  "connections": {
+    "Расписание": {
+      "main": [
+        [
+          {
+            "node": "Режим",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Запустить вручную": {
+      "main": [
+        [
+          {
+            "node": "Режим",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Режим": {
+      "main": [
+        [
+          {
+            "node": "Мониторинг: сигналы",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Мониторинг: сигналы": {
+      "main": [
+        [
+          {
+            "node": "Письмо-черновик",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Мониторинг не запустился",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Письмо-черновик": {
+      "main": [
+        [
+          {
+            "node": "Письмо владельцу",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ссылка одобрения": {
+      "main": [
+        [
+          {
+            "node": "Проверка ссылки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Проверка ссылки": {
+      "main": [
+        [
+          {
+            "node": "Ссылка верна?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ссылка верна?": {
+      "main": [
+        [
+          {
+            "node": "Мониторинг: последний дайджест",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ответ: ссылка неверна",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Мониторинг: последний дайджест": {
+      "main": [
+        [
+          {
+            "node": "Письмо для команды",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ответ: не удалось",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Письмо для команды": {
+      "main": [
+        [
+          {
+            "node": "Письмо команде",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Письмо команде": {
+      "main": [
+        [
+          {
+            "node": "Ответ: опубликовано",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ответ: не удалось",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Moscow"
+  },
+  "pinData": {},
+  "meta": {}
+}

@@ -1,0 +1,22 @@
+# Игры демо-студии и их особенности: агент сверяет с этим списком вопросы про другие игры (Q-03, Q-09).
+# aliases - как игру называют в вопросах; features - события, которые есть только в этой игре.
+games:
+  - id: iron_shells
+    title: Iron Shells
+    aliases: [iron shells, айрон шеллс, танки]
+    features: [матч, pvp, сундук, chest, match]
+    experiments: [tutorial_v2, starter_pack_price]
+  - id: bloom_merge
+    title: Bloom & Merge
+    aliases: [bloom & merge, bloom and merge, bloom, блум]
+    features: []
+    experiments: []
+  - id: drift_kings
+    title: Drift Kings
+    aliases: [drift kings, дрифт]
+    features: []
+    experiments: []
+# Как ключи экспериментов звучат в вопросах: агент ищет эксперимент только по этим словам и не подбирает похожий.
+experiment_aliases:
+  tutorial_v2: [туториал, обучени, tutorial, онбординг]
+  starter_pack_price: [стартов, starter, цен]

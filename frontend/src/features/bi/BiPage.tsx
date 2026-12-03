@@ -1,11 +1,12 @@
-import { BarChart3, Check, LayoutTemplate, Pencil, Plus, Share2, Trash2 } from "lucide-react";
+import { BarChart3, Bot, Check, Folder, LayoutTemplate, Pencil, Plus, Share2, Trash2 } from "lucide-react";
+import clsx from "clsx";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
-import type { Dashboard, WidgetOut } from "../../shared/api/types";
+import type { Dashboard, DashboardSummary, WidgetOut } from "../../shared/api/types";
 import { PageBody } from "../../layout/AppShell";
-import { useI18n } from "../../shared/i18n";
-import { Button, Card, EmptyState, MenuItem, PageHeader, PageSpinner, Popover, Tabs } from "../../shared/ui";
+import { useI18n, type TKey } from "../../shared/i18n";
+import { Badge, Button, Card, EmptyState, MenuItem, PageHeader, PageSpinner, Popover, Select } from "../../shared/ui";
 import { useCan } from "../auth/AuthProvider";
 import { useProject } from "../projects/ProjectProvider";
 import { BlockEditor } from "./BlockEditor";
@@ -18,6 +19,49 @@ import { defaultFilters, toGlobal } from "./filters";
 import s from "./bi.module.css";
 
 type Section = "dashboards" | "portfolio" | "cohorts";
+const FOLDERS = ["periodic", "cohort", "monetisation", "version_comparison", "monitoring", "adhoc", ""] as const;
+type FolderKey = (typeof FOLDERS)[number];
+
+/** Dashboards grouped by folder; the «Ad hoc» folder holds reports built by the AI agent. */
+function FolderNav({
+  items,
+  selected,
+  onSelect,
+}: {
+  items: DashboardSummary[];
+  selected: string | undefined;
+  onSelect: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  const groups = FOLDERS.map((f) => ({ f, items: items.filter((d) => (d.folder ?? "") === f) })).filter(
+    (g) => g.items.length > 0,
+  );
+  return (
+    <nav className={s.folders} aria-label={t("bi.folders.title")}>
+      {groups.map((g) => (
+        <section key={g.f || "general"} className={s.folder}>
+          <h3 className={s.folderTitle}>
+            {g.f === "adhoc" ? <Bot size={14} aria-hidden /> : <Folder size={14} aria-hidden />}
+            {t(`bi.folders.${g.f || "general"}` as TKey)}
+            <span className={s.folderCount}>{g.items.length}</span>
+          </h3>
+          {g.items.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              className={clsx(s.folderItem, d.id === selected && s.folderItemActive)}
+              aria-current={d.id === selected ? "page" : undefined}
+              onClick={() => onSelect(d.id)}
+              title={d.description || d.title}
+            >
+              {d.title}
+            </button>
+          ))}
+        </section>
+      ))}
+    </nav>
+  );
+}
 
 export function BiPage() {
   const { section = "dashboards" } = useParams<{ section?: Section }>();
@@ -108,27 +152,24 @@ function Dashboards({ portfolio }: { portfolio: boolean }) {
   }
 
   return (
-    <>
-      <Tabs
-        className={s.header}
-        value={selectedId ?? ""}
-        onChange={select}
-        items={list.data.map((d) => ({ key: d.id, label: d.title }))}
-      />
-      {dash.isPending ? (
-        <PageSpinner />
-      ) : dash.data ? (
-        <DashboardView
-          key={dash.data.id}
-          dashboard={dash.data}
-          projectId={projectId}
-          crumbs={["BI", portfolio ? t("bi.portfolio") : (project?.name ?? "")]}
-          portfolio={portfolio}
-          createMenu={createMenu}
-          onDeleted={() => setParams({})}
-        />
-      ) : null}
-    </>
+    <div className={s.withFolders}>
+      <FolderNav items={list.data} selected={selectedId} onSelect={select} />
+      <div className={s.folderMain}>
+        {dash.isPending ? (
+          <PageSpinner />
+        ) : dash.data ? (
+          <DashboardView
+            key={dash.data.id}
+            dashboard={dash.data}
+            projectId={projectId}
+            crumbs={["BI", portfolio ? t("bi.portfolio") : (project?.name ?? "")]}
+            portfolio={portfolio}
+            createMenu={createMenu}
+            onDeleted={() => setParams({})}
+          />
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -159,8 +200,20 @@ function DashboardView({
   return (
     <>
       <PageHeader
-        crumbs={crumbs}
-        title={dashboard.title}
+        crumbs={[...crumbs, t(`bi.folders.${dashboard.folder || "general"}` as TKey)]}
+        title={
+          <>
+            {dashboard.title}{" "}
+            {dashboard.folder === "adhoc" && (
+              <Badge tone="violet">
+                <Bot size={12} aria-hidden /> {t("bi.folders.byAgent")}
+              </Badge>
+            )}
+          </>
+        }
+        subtitle={
+          dashboard.description ? <span className={s.dashDescription}>{dashboard.description}</span> : undefined
+        }
         actions={
           <>
             {dashboard.can_edit && (
@@ -170,6 +223,19 @@ function DashboardView({
                 </Button>
                 {editing && (
                   <>
+                    <Select
+                      aria-label={t("bi.folders.move")}
+                      value={dashboard.folder ?? ""}
+                      onChange={(e) =>
+                        m.update.mutate({ id: dashboard.id, body: { folder: e.target.value as FolderKey } })
+                      }
+                    >
+                      {FOLDERS.map((f) => (
+                        <option key={f || "general"} value={f}>
+                          {t(`bi.folders.${f || "general"}` as TKey)}
+                        </option>
+                      ))}
+                    </Select>
                     <Button
                       icon={<Trash2 size={16} />}
                       variant="ghost"

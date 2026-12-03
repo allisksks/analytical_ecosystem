@@ -65,6 +65,7 @@ async def list_templates(_: CurrentPrincipal) -> list[TemplateOut]:
             title=t["title"],
             role=t.get("role", ""),
             scope=t.get("scope", "project"),
+            folder=t.get("folder", ""),
             widgets=len(t.get("widgets", [])),
         )
         for t in service.templates()
@@ -99,6 +100,7 @@ async def create_dashboard(body: DashboardIn, principal: CurrentPrincipal, db: D
         project_id=project.id if project else None,
         title=body.title,
         description=body.description,
+        folder=body.folder,
         filters=body.filters,
         owner_id=principal.id,
         position=pos or 0,

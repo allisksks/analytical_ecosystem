@@ -4,6 +4,8 @@ import { DesignerPage } from "../features/ab/DesignerPage";
 import { ExperimentPage } from "../features/ab/ExperimentPage";
 import { AdminPage } from "../features/admin/AdminPage";
 import { AssistantPage } from "../features/ai/AssistantPage";
+import { MetricMapPage } from "../features/agent/MetricMapPage";
+import { MonitoringPage } from "../features/monitoring/MonitoringPage";
 import { BiPage } from "../features/bi/BiPage";
 import { PublicDashboardPage } from "../features/bi/PublicDashboardPage";
 import { EmsPage } from "../features/ems/EmsPage";
@@ -30,6 +32,8 @@ export const router = createBrowserRouter([
           { path: "data/*", element: <DataPage /> },
           { path: "ems", element: <EmsPage /> },
           { path: "bi", element: <BiPage /> },
+          { path: "metric-map", element: <MetricMapPage /> },
+          { path: "monitoring", element: <MonitoringPage /> },
           { path: "bi/:section", element: <BiPage /> },
           { path: "ab", element: <AbPage /> },
           { path: "ab/new", element: <DesignerPage /> },

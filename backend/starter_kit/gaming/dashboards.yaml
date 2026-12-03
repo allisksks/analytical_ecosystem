@@ -1,10 +1,13 @@
 # Role dashboards of the "mobile games" pack. Layout: 12-column grid, w = width, h = height in rows (≈ 80px).
+# folder: periodic | cohort | monetisation | version_comparison | monitoring (adhoc — отчёты ИИ-агента)
 # scope: project (created in every game) | portfolio (one per organisation, needs portfolio:view)
 dashboards:
   - key: overview
     title: Обзор
     role: product
     scope: project
+    folder: periodic
+    description: "Ключевые метрики игры за период: аудитория, деньги, удержание, страны."
     widgets:
       - {title: DAU, viz: kpi, layout: {x: 0, y: 0, w: 3, h: 2}, spec: {metrics: [dau]}}
       - {title: Выручка, viz: kpi, layout: {x: 3, y: 0, w: 3, h: 2}, spec: {metrics: [revenue]}}
@@ -33,6 +36,8 @@ dashboards:
     title: Удержание и когорты
     role: analyst
     scope: project
+    folder: cohort
+    description: "Удержание когорт установок: кривые, тепловая карта, D1/D7/D30."
     widgets:
       - title: Кривая удержания по платформам
         viz: line
@@ -55,6 +60,8 @@ dashboards:
     title: Монетизация
     role: analyst
     scope: project
+    folder: monetisation
+    description: "Выручка, платящие и средний чек."
     widgets:
       - {title: ARPPU, viz: kpi, layout: {x: 0, y: 0, w: 4, h: 2}, spec: {metrics: [arppu]}}
       - {title: Конверсия в платёж, viz: kpi, layout: {x: 4, y: 0, w: 4, h: 2}, spec: {metrics: [payer_conversion]}}
@@ -71,6 +78,8 @@ dashboards:
     title: Привлечение
     role: marketing
     scope: project
+    folder: cohort
+    description: "Закупка трафика по когортам установки: CPI, ROAS, LTV."
     widgets:
       - {title: Установки, viz: kpi, layout: {x: 0, y: 0, w: 3, h: 2}, spec: {metrics: [installs]}}
       - {title: Расходы, viz: kpi, layout: {x: 3, y: 0, w: 3, h: 2}, spec: {metrics: [spend]}}
@@ -90,6 +99,8 @@ dashboards:
     title: Портфель проектов
     role: executive
     scope: portfolio
+    folder: periodic
+    description: "Все игры студии на одном экране."
     widgets:
       - {title: DAU портфеля, viz: kpi, layout: {x: 0, y: 0, w: 3, h: 2}, spec: {metrics: [portfolio_dau]}}
       - {title: Выручка портфеля, viz: kpi, layout: {x: 3, y: 0, w: 3, h: 2}, spec: {metrics: [portfolio_revenue]}}
@@ -105,3 +116,296 @@ dashboards:
         layout: {x: 8, y: 2, w: 4, h: 4}
         spec: {metrics: [portfolio_dau, portfolio_revenue, portfolio_d1, portfolio_d7], dimensions: [app_id]}
         observation: Данные витрины обновляются не реже раза в 4 часа (требование BP-5).
+
+  # ---- Periodic: регулярные сводки
+  - key: daily_summary
+    title: Ежедневная сводка
+    role: product
+    scope: project
+    folder: periodic
+    description: "Что происходит с игрой день за днём — аудитория, деньги, конверсия и страны."
+    widgets:
+      - {title: DAU, viz: kpi, layout: {x: 0, y: 0, w: 3, h: 2}, spec: {metrics: [dau]}}
+      - {title: Выручка, viz: kpi, layout: {x: 3, y: 0, w: 3, h: 2}, spec: {metrics: [revenue]}}
+      - {title: Установки, viz: kpi, layout: {x: 6, y: 0, w: 3, h: 2}, spec: {metrics: [installs]}}
+      - {title: Конверсия в платёж, viz: kpi, layout: {x: 9, y: 0, w: 3, h: 2}, spec: {metrics: [payer_conversion]}}
+      - title: DAU по дням
+        viz: line
+        layout: {x: 0, y: 2, w: 6, h: 4}
+        spec: {metrics: [dau], grain: day}
+      - title: Выручка по дням — покупки и реклама
+        viz: bar
+        layout: {x: 6, y: 2, w: 6, h: 4}
+        spec: {metrics: [iap_revenue, ad_revenue], grain: day}
+        settings: {stacked: true}
+      - title: ARPDAU по дням
+        viz: line
+        layout: {x: 0, y: 6, w: 6, h: 4}
+        spec: {metrics: [arpdau], grain: day}
+      - title: Страны
+        viz: table
+        layout: {x: 6, y: 6, w: 6, h: 4}
+        spec: {metrics: [dau, revenue, payers], dimensions: [country]}
+  - key: weekly_review
+    title: Неделя к неделе
+    role: analyst
+    scope: project
+    folder: periodic
+    description: "Еженедельный срез для синка команды — динамика ключевых метрик по неделям."
+    widgets:
+      - title: Ключевые метрики по неделям
+        viz: table
+        layout: {x: 0, y: 0, w: 12, h: 4}
+        spec: {metrics: [dau, revenue, installs, arpdau, payer_conversion], grain: week}
+      - title: Retention D1 и D7 по неделям установки
+        viz: line
+        layout: {x: 0, y: 4, w: 6, h: 4}
+        spec: {metrics: [retention_d1, retention_d7], grain: week}
+      - title: Установки по источникам
+        viz: bar
+        layout: {x: 6, y: 4, w: 6, h: 4}
+        spec: {metrics: [installs], dimensions: [source], grain: week}
+        settings: {stacked: true}
+      - title: Сессий на игрока
+        viz: line
+        layout: {x: 0, y: 8, w: 12, h: 3}
+        spec: {metrics: [sessions_per_user], grain: week}
+
+  # ---- Cohort: когортный анализ
+  - key: ltv_payback
+    title: LTV и окупаемость когорт
+    role: marketing
+    scope: project
+    folder: cohort
+    description: "Окупаются ли когорты установок — LTV и ROAS 7-го дня против CPI по источникам."
+    widgets:
+      - {title: LTV D7, viz: kpi, layout: {x: 0, y: 0, w: 4, h: 2}, spec: {metrics: [ltv_d7]}}
+      - {title: ROAS D7, viz: kpi, layout: {x: 4, y: 0, w: 4, h: 2}, spec: {metrics: [roas_d7]}}
+      - {title: CPI, viz: kpi, layout: {x: 8, y: 0, w: 4, h: 2}, spec: {metrics: [cpi]}}
+      - title: ROAS D7 по неделям установки и источникам
+        viz: line
+        layout: {x: 0, y: 2, w: 12, h: 4}
+        spec: {metrics: [roas_d7], dimensions: [source], grain: week}
+        observation: Когорты моложе 7 дней исключены — их ROAS D7 ещё не наступил.
+      - title: Источники трафика
+        viz: table
+        layout: {x: 0, y: 6, w: 12, h: 4}
+        spec: {metrics: [installs, spend, cpi, ltv_d7, roas_d7], dimensions: [source]}
+  - key: cohorts_by_source
+    title: Удержание когорт по источникам
+    role: analyst
+    scope: project
+    folder: cohort
+    description: "Качество трафика через удержание — какие источники приводят игроков, которые остаются."
+    widgets:
+      - title: Retention D1 по неделям и источникам
+        viz: line
+        layout: {x: 0, y: 0, w: 6, h: 4}
+        spec: {metrics: [retention_d1], dimensions: [source], grain: week}
+      - title: Retention D7 по неделям и источникам
+        viz: line
+        layout: {x: 6, y: 0, w: 6, h: 4}
+        spec: {metrics: [retention_d7], dimensions: [source], grain: week}
+      - title: Кривая удержания по источникам
+        viz: line
+        layout: {x: 0, y: 4, w: 12, h: 4}
+        spec: {metrics: [retention_curve], dimensions: [day_n, source]}
+      - title: Размер когорт по источникам
+        viz: bar
+        layout: {x: 0, y: 8, w: 12, h: 3}
+        spec: {metrics: [cohort_size], dimensions: [source], grain: week}
+        settings: {stacked: true}
+
+  # ---- Monetisation
+  - key: payers_conversion
+    title: Платящие и конверсия
+    role: analyst
+    scope: project
+    folder: monetisation
+    description: "Кто и сколько платит — конверсия в платёж, ARPPU и средний чек по платформам и странам."
+    widgets:
+      - {title: Конверсия в платёж, viz: kpi, layout: {x: 0, y: 0, w: 4, h: 2}, spec: {metrics: [payer_conversion]}}
+      - {title: ARPPU, viz: kpi, layout: {x: 4, y: 0, w: 4, h: 2}, spec: {metrics: [arppu]}}
+      - {title: Средний чек, viz: kpi, layout: {x: 8, y: 0, w: 4, h: 2}, spec: {metrics: [avg_check]}}
+      - title: Конверсия в платёж по платформам
+        viz: line
+        layout: {x: 0, y: 2, w: 6, h: 4}
+        spec: {metrics: [payer_conversion], dimensions: [platform], grain: day}
+      - title: ARPPU по неделям
+        viz: line
+        layout: {x: 6, y: 2, w: 6, h: 4}
+        spec: {metrics: [arppu], grain: week}
+      - title: Страны
+        viz: table
+        layout: {x: 0, y: 6, w: 12, h: 4}
+        spec: {metrics: [payers, payer_conversion, arppu, revenue], dimensions: [country]}
+        observation: Платящие здесь — сумма дневных; уникальных за период считайте по payments (Q-08).
+  - key: iap_vs_ads
+    title: Покупки и реклама
+    role: analyst
+    scope: project
+    folder: monetisation
+    description: "Из чего складывается выручка — покупки против рекламы и самые продаваемые товары."
+    widgets:
+      - title: Выручка по неделям — покупки и реклама
+        viz: bar
+        layout: {x: 0, y: 0, w: 8, h: 4}
+        spec: {metrics: [iap_revenue, ad_revenue], grain: week}
+        settings: {stacked: true}
+      - {title: ARPDAU, viz: kpi, layout: {x: 8, y: 0, w: 4, h: 2}, spec: {metrics: [arpdau]}}
+      - {title: Покупок, viz: kpi, layout: {x: 8, y: 2, w: 4, h: 2}, spec: {metrics: [purchases]}}
+      - title: Товары
+        viz: table
+        layout: {x: 0, y: 4, w: 6, h: 4}
+        spec: {metrics: [purchases, avg_check], dimensions: [product_id]}
+      - title: Покупки по платформам
+        viz: bar
+        layout: {x: 6, y: 4, w: 6, h: 4}
+        spec: {metrics: [purchases], dimensions: [platform], grain: week}
+
+  # ---- Version Comparison: сравнение версий
+  - key: versions_retention
+    title: Версии — удержание
+    role: analyst
+    scope: project
+    folder: version_comparison
+    description: "Как релизы повлияли на удержание новичков — D1 и D7 по версиям приложения."
+    widgets:
+      - title: Retention D1 по неделям и версиям
+        viz: line
+        layout: {x: 0, y: 0, w: 6, h: 4}
+        spec: {metrics: [retention_d1], dimensions: [app_version], grain: week}
+      - title: Retention D7 по версиям
+        viz: bar
+        layout: {x: 6, y: 0, w: 6, h: 4}
+        spec: {metrics: [retention_d7], dimensions: [app_version]}
+      - title: Версии и платформы
+        viz: table
+        layout: {x: 0, y: 4, w: 12, h: 4}
+        spec: {metrics: [cohort_size, retention_d1, retention_d7], dimensions: [app_version, platform]}
+        observation: Сравнивайте версии на когортах одного возраста — у свежей версии D7 ещё не наступил.
+  - key: versions_monetisation
+    title: Версии — покупки
+    role: analyst
+    scope: project
+    folder: version_comparison
+    description: "Покупки и средний чек по версиям и платформам по отчёту стора."
+    widgets:
+      - title: Покупки по версиям и платформам
+        viz: bar
+        layout: {x: 0, y: 0, w: 6, h: 4}
+        spec: {metrics: [purchases], dimensions: [app_version, platform]}
+      - title: Средний чек по версиям
+        viz: bar
+        layout: {x: 6, y: 0, w: 6, h: 4}
+        spec: {metrics: [avg_check], dimensions: [app_version]}
+      - title: Версии и товары
+        viz: table
+        layout: {x: 0, y: 4, w: 12, h: 4}
+        spec: {metrics: [purchases, avg_check], dimensions: [app_version, product_id]}
+  - key: versions_tracking
+    title: Версии — качество событий
+    role: analyst
+    scope: project
+    folder: version_comparison
+    description: "Доходят ли события после релиза — событие покупки против отчёта стора по версиям."
+    widgets:
+      - title: Событие iap_purchase по версиям
+        viz: bar
+        layout: {x: 0, y: 0, w: 6, h: 4}
+        spec: {metrics: [events_count], dimensions: [app_version, platform], filters: [{dimension: event_name, op: in, values: [iap_purchase]}]}
+      - title: Покупки в отчёте стора по версиям
+        viz: bar
+        layout: {x: 6, y: 0, w: 6, h: 4}
+        spec: {metrics: [purchases], dimensions: [app_version, platform]}
+        observation: Если событий заметно меньше, чем покупок в сторе, событие теряется — деньги считайте по payments (Q-01).
+      - title: События по версиям
+        viz: table
+        layout: {x: 0, y: 4, w: 12, h: 4}
+        spec: {metrics: [events_count], dimensions: [app_version, event_name], filters: [{dimension: event_name, op: in, values: [session_start, tutorial_step, level_start, level_complete, iap_purchase]}]}
+
+  # ---- Monitoring: медленные эффекты, длинное окно и недели (сигналы недели — раздел «Мониторинг»)
+  - key: monitoring_pulse
+    title: Пульс базы
+    role: analyst
+    scope: project
+    folder: monitoring
+    period_days: 91
+    description: "Теряем ли мы игроков: аудитория, приток и удержание по неделям за квартал. Отклонения от нормы за 8 недель — в разделе «Мониторинг»."
+    widgets:
+      - {title: DAU, viz: kpi, layout: {x: 0, y: 0, w: 4, h: 2}, spec: {metrics: [dau]}}
+      - {title: Установки, viz: kpi, layout: {x: 4, y: 0, w: 4, h: 2}, spec: {metrics: [installs]}}
+      - {title: Retention D7, viz: kpi, layout: {x: 8, y: 0, w: 4, h: 2}, spec: {metrics: [retention_d7]}}
+      - title: DAU по неделям и платформам
+        viz: line
+        layout: {x: 0, y: 2, w: 6, h: 4}
+        spec: {metrics: [dau], dimensions: [platform], grain: week}
+        observation: Запас и поток рядом — отток в 1–2% в неделю виден здесь за месяц, а на дневном графике теряется.
+      - title: Retention D1 и D7 по неделям установки
+        viz: line
+        layout: {x: 6, y: 2, w: 6, h: 4}
+        spec: {metrics: [retention_d1, retention_d7], grain: week}
+        observation: Retention D1 — ведущий индикатор D7 на карте метрик; когорты моложе 7 дней исключены.
+      - title: Приток по источникам
+        viz: bar
+        layout: {x: 0, y: 6, w: 6, h: 4}
+        spec: {metrics: [installs], dimensions: [source], grain: week}
+        settings: {stacked: true}
+      - title: Неделя к неделе
+        viz: table
+        layout: {x: 6, y: 6, w: 6, h: 4}
+        spec: {metrics: [dau, installs, retention_d1, sessions_per_user], grain: week}
+  - key: monitoring_payers
+    title: Плательщики
+    role: analyst
+    scope: project
+    folder: monitoring
+    period_days: 91
+    description: "База плательщиков и её экономика по неделям: сколько платят, как часто и сколько приносит каждый."
+    widgets:
+      - {title: Платящие, viz: kpi, layout: {x: 0, y: 0, w: 4, h: 2}, spec: {metrics: [payers]}}
+      - {title: ARPPU, viz: kpi, layout: {x: 4, y: 0, w: 4, h: 2}, spec: {metrics: [arppu]}}
+      - {title: Конверсия в платёж, viz: kpi, layout: {x: 8, y: 0, w: 4, h: 2}, spec: {metrics: [payer_conversion]}}
+      - title: Платящие по неделям и платформам
+        viz: line
+        layout: {x: 0, y: 2, w: 6, h: 4}
+        spec: {metrics: [payers], dimensions: [platform], grain: week}
+        observation: Платящие — сумма дневных; уникальных за период считайте по payments (Q-08).
+      - title: ARPPU и средний чек по неделям
+        viz: line
+        layout: {x: 6, y: 2, w: 6, h: 4}
+        spec: {metrics: [arppu, avg_check], grain: week}
+      - title: Выручка по неделям — покупки и реклама
+        viz: bar
+        layout: {x: 0, y: 6, w: 6, h: 4}
+        spec: {metrics: [iap_revenue, ad_revenue], grain: week}
+        settings: {stacked: true}
+      - title: Товары по неделям
+        viz: table
+        layout: {x: 6, y: 6, w: 6, h: 4}
+        spec: {metrics: [purchases, avg_check], dimensions: [product_id], grain: week}
+  - key: monitoring_tech
+    title: Техтренд
+    role: analyst
+    scope: project
+    folder: monitoring
+    period_days: 91
+    description: "Доходят ли события по версиям и неделям: расхождение события покупки с отчётом стора — первый признак потери трекинга."
+    widgets:
+      - title: Сессии по версиям
+        viz: line
+        layout: {x: 0, y: 0, w: 6, h: 4}
+        spec: {metrics: [events_count], dimensions: [app_version], grain: week, filters: [{dimension: event_name, op: in, values: [session_start]}]}
+      - title: Событие iap_purchase по версиям
+        viz: line
+        layout: {x: 6, y: 0, w: 6, h: 4}
+        spec: {metrics: [events_count], dimensions: [app_version], grain: week, filters: [{dimension: event_name, op: in, values: [iap_purchase]}]}
+      - title: Покупки в отчёте стора по версиям
+        viz: line
+        layout: {x: 0, y: 4, w: 6, h: 4}
+        spec: {metrics: [purchases], dimensions: [app_version], grain: week}
+        observation: Сравните с событием iap_purchase слева — если событий меньше покупок, событие теряется (Q-01).
+      - title: Сессий на игрока
+        viz: line
+        layout: {x: 6, y: 4, w: 6, h: 4}
+        spec: {metrics: [sessions_per_user], dimensions: [platform], grain: week}

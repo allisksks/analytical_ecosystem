@@ -1,0 +1,69 @@
+# Daily monitoring checks: thresholds and rules. The lead edits this file; the checks read it on every run.
+# Every check follows one contract: compare the newest mature point with the median of the previous N points of the
+# same segment; alert only when the deviation passes the threshold AND the value is outside the usual spread;
+# skip small samples (noise); stay silent when everything is within the norm.
+#
+# Minimal sizes below are scaled for the synthetic demo data (a few dozen installs a day per game).
+# In production they are hundreds or thousands: raise them before connecting real data.
+
+ua_cohorts:
+  title: "UA-когорты: органика, источники, кампании"
+  cadence: ежедневно
+  baseline_cohorts: 14            # median of the 14 previous cohorts of the same segment
+  yellow: 0.15                    # deviation 15%+ — yellow
+  red: 0.30                       # deviation 30%+ — red
+  spread_sigmas: 2                # and the value is outside median ± 2 robust sigmas (1.4826 · MAD)
+  min_baseline_days: 7            # fewer comparable cohorts than this — no verdict
+  min_events: 8                   # a rate is judged only when its history has this many events behind it a day
+                                  # (returned players / payers): 2 payers out of 30 installs say nothing
+  alert_growth: false             # the task is to catch a cohort that returns or pays WORSE than usual
+  platforms: [android, ios]
+  retargeting_campaign: retarget  # campaigns with this fragment are retargeting: not UA, not checked
+  min_installs:                   # smaller cohorts are not looked at: noise
+    paid: 20
+    organic: 20
+    source: 10
+    campaign: 6
+  # when alert_growth is on: growth of LTV / ROAS in sources and campaigns is usually one whale in a small
+  # cohort, so it is still not an alert
+  ignore_growth: {levels: [source, campaign], metrics: [ltv_d1, ltv_d7, roas_d1, roas_d7]}
+  # D1 metrics: the cohort of the day before yesterday; D7 metrics: the cohort of a week ago — only mature ones
+  d1_metrics: [r1, conv_d1, ltv_d1, roas_d1]
+  d7_metrics: [r7, conv_d7, ltv_d7, roas_d7]
+  max_findings: 20
+
+data_flow:
+  title: "Платёжные сервисы и поток данных"
+  cadence: ежедневно
+  baseline_days: 14
+  payments:
+    share_drop_pp: 5             # share of store payments seen by analytics left its 14-day norm by 5+ pp ...
+    min_missing_usd: 20          # ... and the missing amount for the day is at least this much
+    min_payments_per_day: 3      # a channel with fewer payments is too small to judge
+    floor_share: 0.8             # chronic loss: a share below this is raised too (once), even without a deviation
+                                 # from the norm - a loss that has always been there is not a norm (Q-01)
+  hours:
+    hole_ratio: 0.3              # an hour with less than 30% of its usual volume (same hour, last 14 days) is a hole
+    min_hour_baseline: 5         # hours that are usually almost empty are not checked
+    min_hole_hours: 2            # a single quiet hour is noise; two and more are a hole
+    red_hours: 3                 # three and more hole hours in a stream — red
+  services:
+    yellow_drop: 0.35            # the daily feed fell by 35% against its median — yellow; absent or -60% — red
+    red_drop: 0.60
+    min_baseline: 5
+
+matchmaking:
+  title: "Живой матчмейкинг"
+  cadence: ежедневно
+  baseline_days: 14
+  regions:                       # country -> region of the matchmaking pool
+    EU: [DE, GB, FR, RU, TR]
+    NA: [US]
+    AS: [IN, JP, KZ]
+    SA: [BR]
+  newbie_days: 3                 # the queue of newcomers: players installed in the last 3 days
+  players_drop: {yellow: 0.20, red: 0.40}
+  emptiest_hour_drop: {yellow: 0.25, red: 0.50}
+  min_baseline_players: 8        # smaller pools are not judged
+  # Not in the demo events (no queue events): reported as "not measured", the rules are ready for real data
+  unavailable: [median_wait, found_share]

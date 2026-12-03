@@ -10,6 +10,7 @@ from app.core.schemas import Schema
 from app.modules.semantic.schemas import ColumnMeta, FilterIn
 
 Viz = Literal["line", "bar", "area", "heatmap", "table", "kpi", "pie"]
+Folder = Literal["", "periodic", "cohort", "monetisation", "version_comparison", "monitoring", "adhoc"]
 
 
 class WidgetIn(Schema):
@@ -50,6 +51,7 @@ class DashboardIn(Schema):
     project_id: uuid.UUID | None = None
     title: str = Field(min_length=1, max_length=200)
     description: str = ""
+    folder: Folder = ""
     filters: dict[str, Any] = Field(default_factory=lambda: {"period_days": 30})
 
 
@@ -61,6 +63,7 @@ class FromTemplateIn(Schema):
 class DashboardPatch(Schema):
     title: str | None = None
     description: str | None = None
+    folder: Folder | None = None
     filters: dict[str, Any] | None = None
     position: int | None = None
 
@@ -71,6 +74,7 @@ class DashboardSummary(Schema):
     title: str
     description: str
     role: str
+    folder: str = ""
     template_key: str
     owner_id: uuid.UUID | None
     position: int
@@ -90,6 +94,7 @@ class TemplateOut(Schema):
     title: str
     role: str
     scope: str
+    folder: str = ""
     widgets: int
 
 
