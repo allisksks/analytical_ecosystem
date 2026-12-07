@@ -1,0 +1,115 @@
+# Metrics of the agent's own work (dashboard "Качество агента"). The analytics lead edits targets in this file;
+# the dashboard reads it on every request. All numbers are computed from the agent journal (table agent_runs):
+# one row per question, with the outcome, the level of calculation, the trace of skills and the user's rating.
+#
+# Targets of the process come from the course project (docs/course/process.md, section 7). Where the project said
+# "измерить" the target below is a working hypothesis to be revised after the first month of real use.
+
+window_days: 30            # default period; the previous period of the same length is used for the trend
+min_runs: 10               # fewer questions in the period: the value is shown, but the verdict is "мало данных"
+ignore_channels: [exam]    # regression runs of the exam are not user work
+
+# stages whose failure is a technical failure (not a methodological stop by a rule):
+# B4 SQL generation, B5 query guard, B6 trial run, B7 repair, C1 full run
+technical_stages: [B4, B5, B6, B7, C1]
+
+metrics:
+  - key: time_p90
+    name: "Время до ответа, p90"
+    unit: s
+    direction: lower          # lower is better
+    target: 30
+    warn: 60
+    as_is: "от 5 рабочих дней (интервью, ДЗ 1)"
+    measures: "Секунды от вопроса до ответа агента; 90% ответов приходят не медленнее этого значения."
+    why: "Главная цель процесса, чтобы продакт не ждал аналитика. Среднее скрывает редкие медленные ответы, поэтому смотрим p90."
+    formula: "90-й перцентиль elapsed_ms по ответам (outcome = answer) за период."
+    source: "журнал агента, поле elapsed_ms"
+    better: "Рост значения означает, что расчёты или модель замедлились, нужно смотреть уровень расчёта и источник данных."
+  - key: autonomy
+    name: "Закрыто без аналитика"
+    unit: pct
+    direction: higher
+    target: 0.70
+    warn: 0.50
+    as_is: "0% (всё через аналитика)"
+    measures: "Доля завершённых запросов, где агент ответил сам или отказал по политике, без передачи аналитику."
+    why: "Освобождённое время аналитика это основная выгода процесса. Уточнения не считаются завершением, ответ после них считается."
+    formula: "(ответ + отказ) / (ответ + отказ + эскалация) за период."
+    source: "журнал агента, поле outcome"
+    better: "Рост хорош, если не падают удовлетворённость и не растёт доля ошибок. Рост за счёт неверных ответов недопустим."
+  - key: failure_rate
+    name: "Доля сбоев агента"
+    unit: pct
+    direction: lower
+    target: 0.03
+    warn: 0.08
+    as_is: "не измерялась"
+    measures: "Доля запросов, где технический этап (SQL, защита, пробный и полный запуск) завершился неудачно."
+    why: "Сбой это не «агент осторожен», а «агент сломался»: источник данных упал, модель не ответила, SQL не исправился."
+    formula: "запросы с шагом trace.status = fail на этапах из technical_stages / все запросы за период."
+    source: "журнал агента, трасса шагов reply.trace"
+    better: "Рост требует разбора повторяющихся сбоев по этапам; снижение подтверждает, что исправления помогли."
+  - key: satisfaction
+    name: "Удовлетворённость ответами"
+    unit: pct
+    direction: higher
+    target: 0.80
+    warn: 0.65
+    as_is: "не измерялась"
+    measures: "Доля положительных оценок среди оценённых ответов."
+    why: "Единственный прямой сигнал заказчика о том, что ответ полезен; скорость без качества успехом не считается."
+    formula: "оценки «+» / (оценки «+» + оценки «−») за период."
+    source: "журнал агента, поле rating (кнопки 👍/👎 в чате)"
+    better: "Падение вместе с ростом автономности значит, что агент отвечает слишком смело."
+  - key: kb_share
+    name: "Ответов записано в базу знаний"
+    unit: pct
+    direction: higher
+    target: 0.90
+    warn: 0.70
+    as_is: "менее 10% (ВКР)"
+    measures: "Доля ответов, сохранённых в базу знаний вместе с запросом и оговорками."
+    why: "База знаний превращает каждый ответ в готовый для следующего вопроса, это снижает нагрузку и время ответа."
+    formula: "ответы с kb_item_id / все ответы за период."
+    source: "журнал агента, поле kb_item_id"
+    better: "Падение значит, что запись в базу не срабатывает (права, сбой хранилища)."
+  - key: trusted_level
+    name: "Ответы по одобренным шаблонам и семантическому слою"
+    unit: pct
+    direction: higher
+    target: 0.60
+    warn: 0.40
+    as_is: "не измерялась"
+    measures: "Доля ответов, рассчитанных по самым надёжным уровням, а не сгенерированным SQL."
+    why: "Шаблон и семантический слой проверены аналитиком; сгенерированный SQL точнее всего на 70–76% (голден-сет). Чем больше доверенных ответов, тем меньше риск."
+    formula: "ответы с level = template / semantic / готовый ответ / все ответы."
+    source: "журнал агента, поле level"
+    better: "Падение показывает, что вопросы уходят в новую область; повод пополнить шаблоны (навык F2)."
+  - key: clarify_rate
+    name: "Доля уточнений"
+    unit: pct
+    direction: lower
+    target: 0.35
+    warn: 0.50
+    as_is: "несколько кругов переписки (интервью)"
+    measures: "Доля запросов, где агент попросил добавить параметр."
+    why: "Уточнения нужны, но если их много, формулировка вопроса или подсказки в чате не работают."
+    formula: "уточнения / все запросы за период."
+    source: "журнал агента, поле outcome"
+    better: "Рост значит, что в чате стоит подсказывать формулировки и значения по умолчанию."
+  - key: degraded_share
+    name: "Работа без модели"
+    unit: pct
+    direction: lower
+    target: 0.05
+    warn: 0.15
+    as_is: "—"
+    measures: "Доля ответов, где модель была недоступна и агент работал на правилах."
+    why: "На правилах агент надёжен, но уже́ и менее удобен; рост означает проблемы с внешним сервисом модели."
+    formula: "запросы с degraded = true / все запросы за период."
+    source: "журнал агента, поле degraded"
+    better: "Рост требует проверки ключей, лимитов и доступности модели."
+
+escalation:
+  stale_hours: 24            # an open escalation older than this is shown as overdue
