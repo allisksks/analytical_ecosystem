@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Query
 from sqlalchemy import select
 
 from app.core.errors import NotFoundError, PermissionDenied, ValidationFailed
-from app.modules.agent import engine, metric_map, platform, report
+from app.modules.agent import engine, metric_map, platform, quality, report
 from app.modules.agent.knowledge import load_pack
 from app.modules.agent.models import AgentRun, MetricMap
 from app.modules.agent.passport import passport
@@ -162,6 +163,25 @@ async def insights(
     if not principal.can(P.AI_SQL, project_id):
         raise PermissionDenied("Аналитика журнала доступна аналитикам проекта")
     return await platform.insights(db, principal, project_id, days)
+
+
+@router.get("/quality", summary="Dashboard of the agent's own work: metrics, failures, what needs a human")
+async def quality_dashboard(
+    principal: CurrentPrincipal, db: DB, project_id: uuid.UUID, days: int = Query(30, ge=1, le=90)
+) -> dict[str, Any]:
+    await load_project(db, principal, project_id)
+    if not principal.can(P.AI_SQL, project_id):
+        raise PermissionDenied("Качество агента доступно аналитикам проекта")
+    since = datetime.now(UTC) - timedelta(days=2 * days)
+    base = select(AgentRun).where(AgentRun.org_id == principal.org_id, AgentRun.project_id == project_id)
+    recent = (await db.execute(base.where(AgentRun.created_at >= since))).scalars().all()
+    # an escalation older than the window still waits for a human
+    waiting = (
+        (await db.execute(base.where(AgentRun.created_at < since, AgentRun.escalation_status.in_(("open", "taken")))))
+        .scalars()
+        .all()
+    )
+    return quality.build([quality.from_row(r) for r in [*recent, *waiting]], days=days)
 
 
 @router.get("/suggestions", summary="Drafts of new templates and rules (F2)")

@@ -1,4 +1,4 @@
-import { Bot, BookOpen, UserRoundCheck } from "lucide-react";
+import { Bot, BookOpen, Gauge, UserRoundCheck } from "lucide-react";
 import { useState } from "react";
 import { useI18n } from "../../shared/i18n";
 import { Tabs } from "../../shared/ui";
@@ -8,8 +8,9 @@ import { useProject } from "../projects/ProjectProvider";
 import { AgentChat } from "./AgentChat";
 import s from "./agent.module.css";
 import { EscalationsPanel } from "./EscalationsPanel";
+import { QualityPanel } from "./QualityPanel";
 
-export type AssistantTab = "agent" | "kb" | "queue";
+export type AssistantTab = "agent" | "kb" | "queue" | "quality";
 
 /** One assistant entry point: the data agent (default), knowledge-base answers and, for analysts, escalations. */
 export function AssistantTabs({
@@ -32,7 +33,10 @@ export function AssistantTabs({
     { key: "agent" as const, label: t("agent.tabAgent"), icon: <Bot size={15} /> },
     { key: "kb" as const, label: t("agent.tabKb"), icon: <BookOpen size={15} /> },
     ...(analyst && !compact
-      ? [{ key: "queue" as const, label: t("agent.tabQueue"), icon: <UserRoundCheck size={15} /> }]
+      ? [
+          { key: "queue" as const, label: t("agent.tabQueue"), icon: <UserRoundCheck size={15} /> },
+          { key: "quality" as const, label: t("agent.tabQuality"), icon: <Gauge size={15} /> },
+        ]
       : []),
   ];
   return (
@@ -46,6 +50,7 @@ export function AssistantTabs({
         <AssistantChat compact={compact} request={tab === "kb" ? request : null} />
       </div>
       {tab === "queue" && <EscalationsPanel selected={selectedRun} />}
+      {tab === "quality" && <QualityPanel />}
     </div>
   );
 }

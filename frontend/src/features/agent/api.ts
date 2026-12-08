@@ -117,3 +117,86 @@ export interface Insights {
   satisfaction: number | null;
   avg_elapsed_ms: number | null;
 }
+
+export interface QualityMetric {
+  key: string;
+  name: string;
+  unit: "s" | "pct";
+  direction: "lower" | "higher";
+  target: number;
+  warn: number;
+  as_is: string;
+  measures: string;
+  why: string;
+  formula: string;
+  source: string;
+  better: string;
+  value: number | null;
+  previous: number | null;
+  delta: number | null;
+  improved: boolean | null;
+  n: number;
+  status: "ok" | "warn" | "bad" | "low" | "nodata";
+}
+
+export interface QualityFailure {
+  run_id: string;
+  at: string;
+  question: string;
+  stage: string;
+  stage_name: string;
+  cause: string;
+  outcome: string;
+  needs_human: boolean;
+}
+
+export interface QualityDay {
+  date: string;
+  total: number;
+  answer: number;
+  clarify: number;
+  escalate: number;
+  refuse: number;
+  failed: number;
+  p90: number | null;
+}
+
+export interface Quality {
+  window: { days: number; from: string; to: string; previous_from: string };
+  freshness: { last_run_at: string | null; hours_since_last_run: number | null; source: string; demo_runs: number };
+  total: number;
+  previous_total: number;
+  outcomes: Record<string, number>;
+  levels: Record<string, number>;
+  metrics: QualityMetric[];
+  series: QualityDay[];
+  failures: QualityFailure[];
+  failure_total: number;
+  failures_by_stage: { stage: string; count: number }[];
+  recurring_failures: { signature: string; count: number; since: string }[];
+  needs_human: {
+    open_escalations: number;
+    overdue: number;
+    failures_waiting: number;
+    items: { run_id: string; question: string; reason: string; status: string; age_hours: number; overdue: boolean }[];
+  };
+  top_rules: [string, number][];
+  top_reasons: [string, number][];
+  consistency: { journal_runs: number; sum_of_outcomes: number };
+}
+
+export const useQuality = (projectId: string | null | undefined, days: number, enabled: boolean) =>
+  useQuery({
+    queryKey: ["agent", "quality", projectId, days],
+    enabled: !!projectId && enabled,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const r = await api.GET(
+        "/api/v1/agent/quality" as never,
+        {
+          params: { query: { project_id: projectId!, days } },
+        } as never,
+      );
+      return (r as { data: unknown }).data as Quality;
+    },
+  });
