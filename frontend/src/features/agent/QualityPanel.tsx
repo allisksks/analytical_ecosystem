@@ -64,7 +64,7 @@ function DailyChart({ d }: { d: Quality }) {
     (th: ChartTheme) => ({
       textStyle: { fontFamily: th.font, color: th.ink2 },
       tooltip: { trigger: "axis" },
-      legend: { top: 0, textStyle: { color: th.ink2 } },
+      legend: { top: 0, left: "center", itemGap: 12, textStyle: { color: th.ink2 } },
       grid: area(th),
       xAxis: { type: "category", data: d.series.map((x) => x.date.slice(5)), axisLabel: { color: th.ink3 } },
       yAxis: { type: "value", axisLabel: { color: th.ink3 }, splitLine: { lineStyle: { color: th.line } } },

@@ -141,7 +141,7 @@ def make_run(
         rating = 1 if rng.random() < 0.72 + 0.14 * progress else -1
     esc_status = ""
     if outcome == "escalate":
-        esc_status = "resolved" if day > 1 else rng.choice(["open", "taken", "resolved"])
+        esc_status = "resolved"  # what still waits is added by forced_waiting()
     question = rng.choice(
         QUESTIONS[
             outcome if outcome != "escalate" or reason.startswith(("причин", "нарушение", "варианты")) else "answer"
@@ -183,7 +183,7 @@ def forced_waiting(rng: random.Random, org_id: uuid.UUID, project_id: uuid.UUID,
     """Escalations still waiting: one of them overdue, so the dashboard shows what needs attention."""
     out = []
     for hours, status, q in (
-        (52, "open", QUESTIONS["escalate"][0]),
+        (30, "open", QUESTIONS["escalate"][0]),
         (9, "taken", QUESTIONS["escalate"][1]),
         (2, "open", QUESTIONS["escalate"][2]),
     ):
